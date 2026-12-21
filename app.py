@@ -1,5 +1,6 @@
 import os
 import re
+import time
 from datetime import datetime
 import streamlit as st
 
@@ -13,6 +14,7 @@ except ImportError:
     GENAI_AVAILABLE = False
 
 GEMINI_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_MODELS = [GEMINI_MODEL, "gemini-2.5-flash-lite", "gemini-2.5-flash"]
 
 st.set_page_config(
     page_title="Cây Cà-Lem Của 2 Anh Zai",
@@ -181,123 +183,178 @@ st.markdown(
         [data-testid="stSidebar"], [data-testid="collapsedControl"] {
             display: none !important;
         }
-        /* Bảng màu kem vani - hồng đào - nâu ca cao (KHÔNG DÙNG ĐEN) */
-        .stApp, .stApp p, .stApp span, .stApp label, .stApp div {
-            color: #5C343A;
+        /* Nền & chữ tông Hồng Đào - Kem Vani - Nâu Mận (KHÔNG DÙNG ĐEN) */
+        .stApp, .stApp p, .stApp span, .stApp label, .stApp div,
+        [data-testid="stMarkdownContainer"], [data-testid="stWidgetLabel"] {
+            color: #4A2530 !important;
         }
-        .stApp {
-            background: linear-gradient(180deg, #FFF5F8 0%, #FFFBF5 50%, #F0FAF6 100%);
+        .stApp, [data-testid="stHeader"] {
+            background: linear-gradient(180deg, #FFF3F7 0%, #FFFBF4 50%, #ECF9F3 100%) !important;
         }
-        /* Ép màu sáng cho thanh tìm kiếm & nút Popover (xóa sạch ô đen) */
+        /* Ép toàn bộ ô input / wrapper / alert / code KHÔNG BAO GIỜ MÀU ĐEN */
+        [data-testid="stTextInput"] > div,
+        [data-testid="stTextInput"] > div > div,
+        div[data-baseweb="input"],
+        div[data-baseweb="input"] > div,
+        div[data-baseweb="base-input"] {
+            background-color: #FFFFFF !important;
+            color: #4A2530 !important;
+            border: 1.5px solid #F3B6CA !important;
+            border-radius: 999px !important;
+        }
         [data-testid="stTextInput"] input {
             background-color: #FFFFFF !important;
-            color: #5C343A !important;
-            border: 1.5px solid #F3BDD0 !important;
-            border-radius: 999px !important;
-            padding: 10px 16px !important;
+            color: #4A2530 !important;
+            -webkit-text-fill-color: #4A2530 !important;
         }
         [data-testid="stTextInput"] input::placeholder {
-            color: #A1747E !important;
+            color: #A46B7A !important;
+            -webkit-text-fill-color: #A46B7A !important;
         }
+        [data-testid="stAlert"] {
+            background-color: #EEF8F4 !important;
+            color: #115E59 !important;
+            border: 1.5px solid #99F6E4 !important;
+            border-radius: 16px !important;
+        }
+        code, pre {
+            background-color: #FFEAF1 !important;
+            color: #9D174D !important;
+            border: 1px solid #F9A8D4 !important;
+            border-radius: 8px !important;
+            padding: 2px 6px !important;
+        }
+        /* Popover Giỏ hàng & Đơn */
+        [data-testid="stPopover"] > div,
         [data-testid="stPopover"] > button {
-            background: linear-gradient(135deg, #FFF0F5 0%, #FFE4EC 100%) !important;
-            color: #A61C4D !important;
-            border: 1.5px solid #F3BDD0 !important;
+            background: linear-gradient(135deg, #FFE4EE 0%, #FFF6F9 100%) !important;
+            color: #9D174D !important;
+            border: 1.5px solid #F2A7C1 !important;
             border-radius: 999px !important;
             font-weight: 800 !important;
         }
-        [data-testid="stPopover"] > button:hover {
-            background: #FFD6E4 !important;
-            border-color: #E85D88 !important;
-        }
-        [data-testid="stPopoverBody"] {
+        [data-testid="stPopoverBody"],
+        div[data-baseweb="popover"] > div,
+        div[data-baseweb="popover"] ul {
             background-color: #FFFDFB !important;
-            border: 1.5px solid #F3BDD0 !important;
-            border-radius: 18px !important;
+            color: #4A2530 !important;
+            border: 1.5px solid #F2A7C1 !important;
+            border-radius: 20px !important;
         }
-        div.stButton > button[kind="secondary"] {
-            background: #FFFFFF !important;
-            color: #5C343A !important;
-            border: 1.5px solid #F3BDD0 !important;
-            border-radius: 999px !important;
+        /* Radio Ăn tại đây / Mang đi ship & Quy cách */
+        [data-testid="stRadio"] label span {
+            color: #4A2530 !important;
             font-weight: 700 !important;
+        }
+        /* Nút bấm */
+        div.stButton > button[kind="secondary"] {
+            background: #FFFDFB !important;
+            color: #6B273E !important;
+            border: 1.5px solid #F2B5C9 !important;
+            border-radius: 999px !important;
+            font-weight: 800 !important;
         }
         div.stButton > button[kind="secondary"]:hover {
-            background: #FFF0F5 !important;
-            color: #A61C4D !important;
-            border-color: #E85D88 !important;
+            background: #FFE5EE !important;
+            color: #9D174D !important;
         }
         div.stButton > button[kind="primary"] {
-            background: linear-gradient(135deg, #FF6B98 0%, #D9386C 100%) !important;
+            background: linear-gradient(135deg, #0D9488 0%, #0F766E 100%) !important;
             color: #FFFFFF !important;
+            -webkit-text-fill-color: #FFFFFF !important;
             border: none !important;
             border-radius: 999px !important;
-            font-weight: 700 !important;
+            font-weight: 800 !important;
         }
-        /* BANNER PHÓNG TO - ẢNH LỒNG Ở GIỮA MỜ MỜ, CHỮ NỔI RÕ */
+        /* Chat input ở đáy trang: tông kem & hồng đào */
+        [data-testid="stBottom"],
+        [data-testid="stBottom"] > div,
+        [data-testid="stChatInput"],
+        [data-testid="stChatInput"] > div,
+        [data-testid="stChatInput"] textarea {
+            background-color: #FFF6F9 !important;
+            color: #4A2530 !important;
+            -webkit-text-fill-color: #4A2530 !important;
+            border-color: #F2A7C1 !important;
+        }
+        [data-testid="stChatInput"] button {
+            background: linear-gradient(135deg, #FF7AA2 0%, #DB2777 100%) !important;
+            color: #FFFFFF !important;
+            border-radius: 999px !important;
+        }
+        /* BANNER PHÓNG TO - ẢNH LỒNG Ở GIỮA MỜ MỜ */
         .hero-full-banner {
             position: relative;
             width: 100%;
-            min-height: 360px;
+            min-height: 370px;
             border-radius: 30px;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
             text-align: center;
-            padding: 44px 28px;
+            padding: 46px 24px;
             margin-bottom: 18px;
-            border: 2px solid #F7C8D8;
-            box-shadow: 0 16px 36px rgba(217, 56, 108, 0.14);
+            border: 2px solid #F6BBD0;
+            box-shadow: 0 16px 36px rgba(219, 39, 119, 0.14);
             background-image:
-                linear-gradient(180deg, rgba(255, 245, 248, 0.72) 0%, rgba(255, 250, 243, 0.62) 50%, rgba(235, 250, 244, 0.78) 100%),
+                linear-gradient(180deg, rgba(255, 241, 246, 0.68) 0%, rgba(255, 250, 243, 0.56) 50%, rgba(232, 250, 242, 0.74) 100%),
                 url("https://images.unsplash.com/photo-1501443762994-82bd5dace89a?auto=format&fit=crop&w=1600&q=85");
             background-size: cover;
             background-position: center;
         }
         .hero-glass {
-            max-width: 760px;
-            background: rgba(255, 255, 255, 0.68);
+            max-width: 780px;
+            background: rgba(255, 253, 250, 0.72);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
-            border: 1.5px solid rgba(255, 255, 255, 0.92);
+            border: 2px solid #FFFFFF;
             border-radius: 26px;
             padding: 28px 34px;
-            box-shadow: 0 10px 28px rgba(166, 28, 77, 0.10);
         }
         .shop-kicker {
             display: inline-block;
-            background: #FFFFFF;
-            color: #A61C4D !important;
-            border: 1px solid #F6B8CE;
+            background: #FFF0F6;
+            color: #9D174D !important;
+            border: 1px solid #F9A8D4;
             padding: 5px 14px;
             border-radius: 999px;
             font-size: 12px;
             font-weight: 800;
-            letter-spacing: 0.6px;
         }
         .shop-name {
             font-size: 2.5rem;
             font-weight: 900;
-            color: #6B213A !important;
-            margin: 12px 0 6px 0;
+            color: #6B1D3B !important;
+            margin: 10px 0 6px 0;
             line-height: 1.15;
         }
         .shop-tagline {
             font-size: 1.12rem;
             font-weight: 800;
-            color: #D9386C !important;
+            color: #0F766E !important;
             margin-bottom: 10px;
         }
         .shop-desc {
             font-size: 1rem;
-            color: #5C343A !important;
+            color: #4A2530 !important;
             line-height: 1.55;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
+        }
+        .badge-chip {
+            background: #FFF0F6;
+            color: #9D174D !important;
+            border: 1px solid #FBCFE8;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-block;
+            margin: 2px;
         }
         .promo-strip {
             background: linear-gradient(90deg, #E6F7F1 0%, #FFF3D9 50%, #FFEAF1 100%);
-            border: 1.5px solid #B7E4D0;
+            border: 1.5px solid #99F6E4;
             color: #0F766E !important;
             border-radius: 16px;
             padding: 11px 16px;
@@ -308,14 +365,13 @@ st.markdown(
         /* Menu đều kích thước */
         .menu-card {
             background: #FFFFFF;
-            border: 1.5px solid #F5CFD9;
+            border: 1.5px solid #F5C7D8;
             border-radius: 20px;
             padding: 12px;
             display: flex;
             flex-direction: column;
             height: 395px;
             margin-bottom: 6px;
-            box-shadow: 0 6px 18px rgba(166, 28, 77, 0.05);
         }
         .menu-img {
             width: 100%;
@@ -331,24 +387,12 @@ st.markdown(
             margin-top: 8px;
             font-size: 12px;
             font-weight: 700;
-            color: #7A4B54 !important;
             min-height: 22px;
-        }
-        .badge-chip {
-            background: #FFF0F5;
-            color: #A61C4D !important;
-            border: 1px solid #F9C6D7;
-            padding: 3px 10px;
-            border-radius: 999px;
-            font-size: 11.5px;
-            font-weight: 700;
-            display: inline-block;
-            margin: 2px;
         }
         .menu-name {
             font-size: 15.5px;
             font-weight: 800;
-            color: #6B213A !important;
+            color: #6B1D3B !important;
             margin-top: 4px;
             white-space: nowrap;
             overflow: hidden;
@@ -356,7 +400,7 @@ st.markdown(
         }
         .menu-desc {
             font-size: 12.5px;
-            color: #7A4B54 !important;
+            color: #7D4E5D !important;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
@@ -368,7 +412,7 @@ st.markdown(
             margin-top: auto;
             font-size: 17px;
             font-weight: 900;
-            color: #D9386C !important;
+            color: #0F766E !important;
             padding-top: 6px;
         }
         /* Hóa đơn kiểu Shopee */
@@ -379,17 +423,16 @@ st.markdown(
             border: 2px solid #FDBA74;
             border-radius: 28px;
             padding: 16px;
-            box-shadow: 0 14px 32px rgba(217, 56, 108, 0.14);
         }
         .shopee-header {
-            background: linear-gradient(90deg, #FB923C 0%, #E85D88 100%);
-            color: #FFFFFF !important;
+            background: linear-gradient(90deg, #F97316 0%, #DB2777 100%);
             border-radius: 18px;
             padding: 14px 16px;
             margin-bottom: 12px;
         }
-        .shopee-header * {
+        .shopee-header, .shopee-header * {
             color: #FFFFFF !important;
+            -webkit-text-fill-color: #FFFFFF !important;
         }
         .shopee-box {
             background: #FFFFFF;
@@ -405,18 +448,15 @@ st.markdown(
             padding: 8px 0;
             border-bottom: 1px dashed #F3E8E2;
         }
-        .shopee-item:last-child {
-            border-bottom: none;
-        }
+        .shopee-item:last-child { border-bottom: none; }
         .shopee-thumb {
             width: 56px;
             height: 56px;
             border-radius: 12px;
             object-fit: cover;
             flex-shrink: 0;
-            border: 1px solid #F5CFD9;
         }
-        /* Nút tròn robot cầm kem ĐẢO SANG GÓC TRÁI DƯỚI */
+        /* Nút tròn robot cầm kem cố định góc trái dưới */
         .robot-float-anchor {
             position: fixed;
             left: 22px;
@@ -424,27 +464,27 @@ st.markdown(
             z-index: 999;
         }
         .robot-btn-wrap div.stButton > button {
-            width: 70px !important;
-            height: 70px !important;
+            width: 72px !important;
+            height: 72px !important;
             border-radius: 50% !important;
-            background: linear-gradient(135deg, #FF7AA2 0%, #C084FC 100%) !important;
+            background: linear-gradient(135deg, #FF7AA2 0%, #A855F7 100%) !important;
             color: #FFFFFF !important;
+            -webkit-text-fill-color: #FFFFFF !important;
             border: 3px solid #FFFFFF !important;
-            box-shadow: 0 10px 26px rgba(192, 132, 252, 0.42) !important;
+            box-shadow: 0 12px 26px rgba(168, 85, 247, 0.35) !important;
             font-size: 26px !important;
             padding: 0 !important;
         }
         .chat-panel {
             background: #FFFDFB;
-            border: 1.5px solid #F3BDD0;
+            border: 1.5px solid #F2A7C1;
             border-radius: 22px;
             padding: 16px 20px;
             margin: 14px 0 18px 0;
-            box-shadow: 0 10px 26px rgba(166, 28, 77, 0.08);
         }
         [data-testid="stChatMessage"] {
-            background: #FFF5F8 !important;
-            border: 1px solid #F5CFD9 !important;
+            background: #FFF2F7 !important;
+            border: 1px solid #F5C7D8 !important;
             border-radius: 16px !important;
             padding: 8px 12px !important;
         }
@@ -452,8 +492,8 @@ st.markdown(
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
             gap: 18px;
-            background: #FFF2F6;
-            border: 1.5px solid #F5CFD9;
+            background: #FFF0F6;
+            border: 1.5px solid #F5C7D8;
             border-radius: 22px;
             padding: 24px;
             margin-top: 24px;
@@ -496,7 +536,7 @@ def build_store_context() -> str:
     )
 
 
-def ask_gemini(prompt: str, api_key: str) -> str:
+def ask_gemini(prompt: str, api_key: str) -> tuple[str, str]:
     client = genai.Client(api_key=api_key)
     history = [
         types.Content(
@@ -506,12 +546,28 @@ def ask_gemini(prompt: str, api_key: str) -> str:
         for m in st.session_state.chat_messages[-8:]
     ]
     history.append(types.Content(role="user", parts=[types.Part.from_text(text=prompt)]))
-    resp = client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=history,
-        config=types.GenerateContentConfig(system_instruction=build_store_context(), temperature=0.7),
-    )
-    return resp.text or "Bạn thử hỏi lại nhé!"
+
+    last_err = None
+    for model_name in FALLBACK_MODELS:
+        for attempt in range(2):
+            try:
+                resp = client.models.generate_content(
+                    model=model_name,
+                    contents=history,
+                    config=types.GenerateContentConfig(
+                        system_instruction=build_store_context(),
+                        temperature=0.7,
+                    ),
+                )
+                return (resp.text or "Bạn thử hỏi lại nhé!"), model_name
+            except Exception as exc:
+                last_err = exc
+                msg = str(exc)
+                if "503" in msg or "UNAVAILABLE" in msg or "429" in msg:
+                    time.sleep(0.6)
+                    continue
+                break
+    raise RuntimeError(str(last_err))
 
 
 def try_auto_add(user_text: str) -> str | None:
@@ -538,10 +594,10 @@ def render_shopee_receipt(order: dict) -> None:
             f'<div class="shopee-item">'
             f'<img class="shopee-thumb" src="{item.get("image", "")}" alt="{item.get("name", "")}">'
             f'<div style="flex:1;min-width:0;">'
-            f'<div style="font-weight:800;font-size:14px;color:#6B213A;">{item.get("name", "")}</div>'
-            f'<div style="font-size:12px;color:#7A4B54;">Quy cách: {item.get("size", "")} · x{item.get("qty", 1)}</div>'
+            f'<div style="font-weight:800;font-size:14px;color:#6B1D3B;">{item.get("name", "")}</div>'
+            f'<div style="font-size:12px;color:#7D4E5D;">Quy cách: {item.get("size", "")} · x{item.get("qty", 1)}</div>'
             f'</div>'
-            f'<div style="font-weight:800;color:#D9386C;font-size:13.5px;">{format_vnd(line_price)}</div>'
+            f'<div style="font-weight:800;color:#0F766E;font-size:13.5px;">{format_vnd(line_price)}</div>'
             f'</div>'
         )
 
@@ -549,7 +605,7 @@ def render_shopee_receipt(order: dict) -> None:
         f"""
         <div class="shopee-phone-wrap">
             <div class="shopee-header">
-                <div style="font-size:12px;font-weight:700;opacity:0.95;">🧾 HÓA ĐƠN ĐIỆN TỬ · 2 ANH ZAI EXPRESS</div>
+                <div style="font-size:12px;font-weight:700;">🧾 HÓA ĐƠN ĐIỆN TỬ · 2 ANH ZAI EXPRESS</div>
                 <div style="font-size:19px;font-weight:900;margin-top:2px;">Đặt hàng thành công!</div>
                 <div style="font-size:12.5px;margin-top:4px;">Mã đơn: <b>{order.get("code", "")}</b> · {order.get("time", "")}</div>
             </div>
@@ -570,7 +626,7 @@ def render_shopee_receipt(order: dict) -> None:
                     <span>Giảm giá ({order.get("promo") or "Không"})</span><b>-{format_vnd(order.get("discount", 0))}</b>
                 </div>
                 <hr style="border:none;border-top:1px dashed #FED7AA;margin:8px 0;">
-                <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:900;color:#D9386C;">
+                <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:900;color:#9D174D;">
                     <span>Tổng thanh toán</span><span>{format_vnd(order.get("total", 0))}</span>
                 </div>
             </div>
@@ -580,7 +636,7 @@ def render_shopee_receipt(order: dict) -> None:
     )
 
 
-# ==================== BANNER PHÓNG TO (LỒNG ẢNH MỜ Ở GIỮA) ====================
+# ==================== BANNER PHÓNG TO ====================
 st.markdown(
     """
     <div class="hero-full-banner">
@@ -603,7 +659,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# ==================== THANH TÌM KIẾM & NÚT CHỨC NĂNG (NẰM DƯỚI BANNER) ====================
+# ==================== THANH TÌM KIẾM & NÚT CHỨC NĂNG ====================
 cart_count = sum(i["qty"] for i in st.session_state.cart)
 b1, b2, b3, b4 = st.columns([2.2, 1, 0.9, 0.9], vertical_alignment="center")
 with b1:
@@ -659,7 +715,7 @@ with cart_pop:
 
     if st.button("Xác nhận đặt hàng", type="primary", use_container_width=True, disabled=not st.session_state.cart):
         if dining_mode == "Mang đi ship" and not ship_address.strip():
-            st.error("Vui lòng nhập địa chỉ ship.")
+            st.warning("Vui lòng nhập địa chỉ ship.")
         else:
             final_code = order_code.strip() or gen_order_code()
             new_order = {
@@ -686,13 +742,11 @@ with orders_pop:
     if not st.session_state.orders:
         st.caption("Chưa có đơn hàng nào.")
     for idx, o in enumerate(st.session_state.orders[:8]):
-        code = o.get("code", f"DON-{idx+1}")
-        cust = o.get("customer", "Khách lẻ")
-        mode = o.get("mode", "Ăn tại đây")
-        total_o = o.get("total", 0)
-        addr = o.get("address", "Tại quán")
-        st.write(f"**{code}** · {cust} · {mode} · {format_vnd(total_o)}")
-        st.caption(addr)
+        st.write(
+            f"**{o.get('code', f'DON-{idx+1}')}** · {o.get('customer', 'Khách lẻ')} · "
+            f"{o.get('mode', 'Ăn tại đây')} · {format_vnd(o.get('total', 0))}"
+        )
+        st.caption(o.get("address", "Tại quán"))
         if st.button("Xem hóa đơn", key=f"view_inv_{idx}", use_container_width=True):
             st.session_state.latest_receipt = o
             st.rerun()
@@ -756,7 +810,7 @@ for start in range(0, len(filtered), 4):
 if st.session_state.chat_open:
     st.markdown('<div class="chat-panel">', unsafe_allow_html=True)
     c_title, c_close = st.columns([6, 1])
-    c_title.markdown(f"#### 🤖🍦 Chatbot Gemini AI · `{GEMINI_MODEL}`")
+    c_title.markdown(f"#### 🤖🍦 Chatbot Gemini AI · **{GEMINI_MODEL}**")
     if c_close.button("Đóng", key="close_ai"):
         st.session_state.chat_open = False
         st.rerun()
@@ -771,12 +825,14 @@ if st.session_state.chat_open:
         auto_msg = try_auto_add(prompt)
         api_key = get_gemini_api_key()
         if not GENAI_AVAILABLE or not api_key:
-            reply = (auto_msg + "\n\n" if auto_msg else "") + "Chưa cấu hình `GEMINI_API_KEY` trong Secrets/env."
+            reply = (auto_msg + "\n\n" if auto_msg else "") + "Chưa cấu hình GEMINI_API_KEY trong Secrets/env."
         else:
             try:
-                reply = (auto_msg + "\n\n" if auto_msg else "") + ask_gemini(prompt, api_key)
+                ai_reply, used_model = ask_gemini(prompt, api_key)
+                note = f" *(model: {used_model})*" if used_model != GEMINI_MODEL else ""
+                reply = (auto_msg + "\n\n" if auto_msg else "") + ai_reply + note
             except Exception as exc:
-                reply = f"Lỗi AI: `{exc}`"
+                reply = f"Tạm thời quá tải ({exc}). Bạn thử lại sau vài giây nhé!"
         st.session_state.chat_messages.append({"role": "assistant", "content": reply})
         st.rerun()
     st.markdown("</div>", unsafe_allow_html=True)
