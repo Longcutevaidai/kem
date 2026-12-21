@@ -16,25 +16,10 @@ except ImportError:
     GENAI_AVAILABLE = False
 
 
-# =========================================================
-# CẤU HÌNH
-# =========================================================
-GEMINI_MODEL = "gemini-3.5-flash-lite"
 
-st.set_page_config(
-    page_title="Cây Cà-Lem Của 2 Anh Zai",
-    page_icon="🍦",
-    layout="wide",
-    initial_sidebar_state="collapsed",
-)
+    if category == "Bánh Kem Lạnh":
+        return "1 lát", "2 lát"
+    return "1 viên", "2 viên"
 
-CATEGORIES = [
-    "Tất cả",
-    "Kem Gelato Ý",
-    "Kem Trái Cây",
-    "Kem Ly Đặc Biệt",
-    "Bánh Kem Lạnh",
-    "Topping",
-]
 
-PRODUCTS = [
+def gen_order_code():
