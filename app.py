@@ -181,105 +181,141 @@ st.markdown(
         [data-testid="stSidebar"], [data-testid="collapsedControl"] {
             display: none !important;
         }
+        /* Bảng màu kem vani - hồng đào - nâu ca cao (KHÔNG DÙNG ĐEN) */
         .stApp, .stApp p, .stApp span, .stApp label, .stApp div {
-            color: #1F1614;
+            color: #5C343A;
         }
         .stApp {
-            background: linear-gradient(180deg, #FFF7F9 0%, #FFFDF9 45%, #F2FBF7 100%);
+            background: linear-gradient(180deg, #FFF5F8 0%, #FFFBF5 50%, #F0FAF6 100%);
         }
-        /* Tuyệt đối không dùng ô màu đen cho input/popover/card */
-        div[data-baseweb="input"] > div,
-        div[data-baseweb="popover"] > div,
-        div[data-testid="stExpander"] > div {
+        /* Ép màu sáng cho thanh tìm kiếm & nút Popover (xóa sạch ô đen) */
+        [data-testid="stTextInput"] input {
             background-color: #FFFFFF !important;
-            color: #1F1614 !important;
-            border-color: #F0C4D4 !important;
+            color: #5C343A !important;
+            border: 1.5px solid #F3BDD0 !important;
+            border-radius: 999px !important;
+            padding: 10px 16px !important;
+        }
+        [data-testid="stTextInput"] input::placeholder {
+            color: #A1747E !important;
+        }
+        [data-testid="stPopover"] > button {
+            background: linear-gradient(135deg, #FFF0F5 0%, #FFE4EC 100%) !important;
+            color: #A61C4D !important;
+            border: 1.5px solid #F3BDD0 !important;
+            border-radius: 999px !important;
+            font-weight: 800 !important;
+        }
+        [data-testid="stPopover"] > button:hover {
+            background: #FFD6E4 !important;
+            border-color: #E85D88 !important;
+        }
+        [data-testid="stPopoverBody"] {
+            background-color: #FFFDFB !important;
+            border: 1.5px solid #F3BDD0 !important;
+            border-radius: 18px !important;
         }
         div.stButton > button[kind="secondary"] {
             background: #FFFFFF !important;
-            color: #1F1614 !important;
-            border: 1.5px solid #F0C4D4 !important;
+            color: #5C343A !important;
+            border: 1.5px solid #F3BDD0 !important;
             border-radius: 999px !important;
             font-weight: 700 !important;
         }
+        div.stButton > button[kind="secondary"]:hover {
+            background: #FFF0F5 !important;
+            color: #A61C4D !important;
+            border-color: #E85D88 !important;
+        }
         div.stButton > button[kind="primary"] {
-            background: linear-gradient(135deg, #FF6B98 0%, #E11D48 100%) !important;
+            background: linear-gradient(135deg, #FF6B98 0%, #D9386C 100%) !important;
             color: #FFFFFF !important;
             border: none !important;
             border-radius: 999px !important;
             font-weight: 700 !important;
         }
-        /* Banner lồng ảnh */
-        .hero-banner {
-            display: grid;
-            grid-template-columns: 1.25fr 1fr;
-            gap: 20px;
+        /* BANNER PHÓNG TO - ẢNH LỒNG Ở GIỮA MỜ MỜ, CHỮ NỔI RÕ */
+        .hero-full-banner {
+            position: relative;
+            width: 100%;
+            min-height: 360px;
+            border-radius: 30px;
+            overflow: hidden;
+            display: flex;
             align-items: center;
-            background: linear-gradient(125deg, #FFE6EE 0%, #FFFDF8 52%, #E4F8F0 100%);
-            border: 1.5px solid #F2C2D2;
-            border-radius: 26px;
-            padding: 24px 28px;
-            margin-bottom: 14px;
+            justify-content: center;
+            text-align: center;
+            padding: 44px 28px;
+            margin-bottom: 18px;
+            border: 2px solid #F7C8D8;
+            box-shadow: 0 16px 36px rgba(217, 56, 108, 0.14);
+            background-image:
+                linear-gradient(180deg, rgba(255, 245, 248, 0.72) 0%, rgba(255, 250, 243, 0.62) 50%, rgba(235, 250, 244, 0.78) 100%),
+                url("https://images.unsplash.com/photo-1501443762994-82bd5dace89a?auto=format&fit=crop&w=1600&q=85");
+            background-size: cover;
+            background-position: center;
         }
-        @media (max-width: 820px) {
-            .hero-banner { grid-template-columns: 1fr; }
+        .hero-glass {
+            max-width: 760px;
+            background: rgba(255, 255, 255, 0.68);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(255, 255, 255, 0.92);
+            border-radius: 26px;
+            padding: 28px 34px;
+            box-shadow: 0 10px 28px rgba(166, 28, 77, 0.10);
         }
         .shop-kicker {
             display: inline-block;
             background: #FFFFFF;
-            color: #BE123C !important;
-            border: 1px solid #F9A8D4;
-            padding: 4px 12px;
+            color: #A61C4D !important;
+            border: 1px solid #F6B8CE;
+            padding: 5px 14px;
             border-radius: 999px;
             font-size: 12px;
             font-weight: 800;
+            letter-spacing: 0.6px;
         }
         .shop-name {
-            font-size: 2rem;
+            font-size: 2.5rem;
             font-weight: 900;
-            color: #1F1614 !important;
-            margin: 8px 0 4px 0;
+            color: #6B213A !important;
+            margin: 12px 0 6px 0;
             line-height: 1.15;
         }
         .shop-tagline {
-            font-size: 1.05rem;
-            font-weight: 700;
-            color: #BE123C !important;
-            margin-bottom: 8px;
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: #D9386C !important;
+            margin-bottom: 10px;
         }
         .shop-desc {
-            font-size: 0.95rem;
-            color: #3F2E2B !important;
-            line-height: 1.5;
-            margin-bottom: 12px;
-        }
-        .hero-photo {
-            width: 100%;
-            height: 250px;
-            object-fit: cover;
-            border-radius: 20px;
-            border: 3px solid #FFFFFF;
+            font-size: 1rem;
+            color: #5C343A !important;
+            line-height: 1.55;
+            margin-bottom: 16px;
         }
         .promo-strip {
-            background: #E8F8F1;
-            border: 1.5px solid #A7F3D0;
-            color: #065F46 !important;
-            border-radius: 14px;
-            padding: 10px 16px;
+            background: linear-gradient(90deg, #E6F7F1 0%, #FFF3D9 50%, #FFEAF1 100%);
+            border: 1.5px solid #B7E4D0;
+            color: #0F766E !important;
+            border-radius: 16px;
+            padding: 11px 16px;
             text-align: center;
-            font-weight: 700;
-            margin-bottom: 16px;
+            font-weight: 800;
+            margin: 12px 0 18px 0;
         }
         /* Menu đều kích thước */
         .menu-card {
             background: #FFFFFF;
-            border: 1.5px solid #F2D0DC;
+            border: 1.5px solid #F5CFD9;
             border-radius: 20px;
             padding: 12px;
             display: flex;
             flex-direction: column;
             height: 395px;
             margin-bottom: 6px;
+            box-shadow: 0 6px 18px rgba(166, 28, 77, 0.05);
         }
         .menu-img {
             width: 100%;
@@ -295,21 +331,24 @@ st.markdown(
             margin-top: 8px;
             font-size: 12px;
             font-weight: 700;
+            color: #7A4B54 !important;
             min-height: 22px;
         }
         .badge-chip {
-            background: #FFF1F2;
-            color: #BE123C !important;
-            border: 1px solid #FECDD3;
-            padding: 2px 8px;
+            background: #FFF0F5;
+            color: #A61C4D !important;
+            border: 1px solid #F9C6D7;
+            padding: 3px 10px;
             border-radius: 999px;
             font-size: 11.5px;
             font-weight: 700;
+            display: inline-block;
+            margin: 2px;
         }
         .menu-name {
             font-size: 15.5px;
             font-weight: 800;
-            color: #1F1614 !important;
+            color: #6B213A !important;
             margin-top: 4px;
             white-space: nowrap;
             overflow: hidden;
@@ -317,7 +356,7 @@ st.markdown(
         }
         .menu-desc {
             font-size: 12.5px;
-            color: #57413D !important;
+            color: #7A4B54 !important;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
@@ -329,21 +368,21 @@ st.markdown(
             margin-top: auto;
             font-size: 17px;
             font-weight: 900;
-            color: #BE123C !important;
+            color: #D9386C !important;
             padding-top: 6px;
         }
-        /* Hóa đơn kiểu Shopee (khung điện thoại trên mobile & desktop) */
+        /* Hóa đơn kiểu Shopee */
         .shopee-phone-wrap {
             max-width: 440px;
             margin: 14px auto 22px auto;
-            background: #FFF8F6;
+            background: #FFF9F5;
             border: 2px solid #FDBA74;
             border-radius: 28px;
             padding: 16px;
-            box-shadow: 0 14px 32px rgba(190, 18, 60, 0.12);
+            box-shadow: 0 14px 32px rgba(217, 56, 108, 0.14);
         }
         .shopee-header {
-            background: linear-gradient(90deg, #F97316 0%, #E11D48 100%);
+            background: linear-gradient(90deg, #FB923C 0%, #E85D88 100%);
             color: #FFFFFF !important;
             border-radius: 18px;
             padding: 14px 16px;
@@ -375,39 +414,46 @@ st.markdown(
             border-radius: 12px;
             object-fit: cover;
             flex-shrink: 0;
-            border: 1px solid #F2D0DC;
+            border: 1px solid #F5CFD9;
         }
-        /* Nút tròn robot cầm kem góc phải */
+        /* Nút tròn robot cầm kem ĐẢO SANG GÓC TRÁI DƯỚI */
         .robot-float-anchor {
             position: fixed;
-            right: 20px;
-            bottom: 20px;
+            left: 22px;
+            bottom: 22px;
             z-index: 999;
         }
         .robot-btn-wrap div.stButton > button {
-            width: 68px !important;
-            height: 68px !important;
+            width: 70px !important;
+            height: 70px !important;
             border-radius: 50% !important;
-            background: linear-gradient(135deg, #FF6B98 0%, #E11D48 100%) !important;
+            background: linear-gradient(135deg, #FF7AA2 0%, #C084FC 100%) !important;
             color: #FFFFFF !important;
             border: 3px solid #FFFFFF !important;
-            box-shadow: 0 10px 24px rgba(225, 29, 72, 0.30) !important;
+            box-shadow: 0 10px 26px rgba(192, 132, 252, 0.42) !important;
             font-size: 26px !important;
             padding: 0 !important;
         }
         .chat-panel {
-            background: #FFFFFF;
-            border: 1.5px solid #F0BFD0;
-            border-radius: 20px;
-            padding: 14px 18px;
-            margin: 12px 0 18px 0;
+            background: #FFFDFB;
+            border: 1.5px solid #F3BDD0;
+            border-radius: 22px;
+            padding: 16px 20px;
+            margin: 14px 0 18px 0;
+            box-shadow: 0 10px 26px rgba(166, 28, 77, 0.08);
+        }
+        [data-testid="stChatMessage"] {
+            background: #FFF5F8 !important;
+            border: 1px solid #F5CFD9 !important;
+            border-radius: 16px !important;
+            padding: 8px 12px !important;
         }
         .footer-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
             gap: 18px;
-            background: #FFF4F7;
-            border: 1.5px solid #F0C7D6;
+            background: #FFF2F6;
+            border: 1.5px solid #F5CFD9;
             border-radius: 22px;
             padding: 24px;
             margin-top: 24px;
@@ -492,10 +538,10 @@ def render_shopee_receipt(order: dict) -> None:
             f'<div class="shopee-item">'
             f'<img class="shopee-thumb" src="{item.get("image", "")}" alt="{item.get("name", "")}">'
             f'<div style="flex:1;min-width:0;">'
-            f'<div style="font-weight:800;font-size:14px;">{item.get("name", "")}</div>'
-            f'<div style="font-size:12px;color:#57413D;">Quy cách: {item.get("size", "")} · x{item.get("qty", 1)}</div>'
+            f'<div style="font-weight:800;font-size:14px;color:#6B213A;">{item.get("name", "")}</div>'
+            f'<div style="font-size:12px;color:#7A4B54;">Quy cách: {item.get("size", "")} · x{item.get("qty", 1)}</div>'
             f'</div>'
-            f'<div style="font-weight:800;color:#BE123C;font-size:13.5px;">{format_vnd(line_price)}</div>'
+            f'<div style="font-weight:800;color:#D9386C;font-size:13.5px;">{format_vnd(line_price)}</div>'
             f'</div>'
         )
 
@@ -520,11 +566,11 @@ def render_shopee_receipt(order: dict) -> None:
                 <div style="display:flex;justify-content:space-between;font-size:13px;">
                     <span>Tạm tính</span><b>{format_vnd(order.get("subtotal", 0))}</b>
                 </div>
-                <div style="display:flex;justify-content:space-between;font-size:13px;color:#059669;margin-top:4px;">
+                <div style="display:flex;justify-content:space-between;font-size:13px;color:#0F766E;margin-top:4px;">
                     <span>Giảm giá ({order.get("promo") or "Không"})</span><b>-{format_vnd(order.get("discount", 0))}</b>
                 </div>
                 <hr style="border:none;border-top:1px dashed #FED7AA;margin:8px 0;">
-                <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:900;color:#BE123C;">
+                <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:900;color:#D9386C;">
                     <span>Tổng thanh toán</span><span>{format_vnd(order.get("total", 0))}</span>
                 </div>
             </div>
@@ -534,7 +580,30 @@ def render_shopee_receipt(order: dict) -> None:
     )
 
 
-# ==================== TOP BAR ====================
+# ==================== BANNER PHÓNG TO (LỒNG ẢNH MỜ Ở GIỮA) ====================
+st.markdown(
+    """
+    <div class="hero-full-banner">
+        <div class="hero-glass">
+            <span class="shop-kicker">✨ ARTISANAL GELATO &amp; SWEETS</span>
+            <div class="shop-name">🍦 CÂY CÀ-LEM CỦA 2 ANH ZAI</div>
+            <div class="shop-tagline">Ngọt ngào từng muỗng · Mát lạnh từng giây</div>
+            <div class="shop-desc">
+                Gelato thủ công từ trái cây tươi nguyên chất, ít ngọt, đóng gói đá khô 15 phút.
+                Phục vụ <b>Ăn tại đây</b> &amp; <b>Mang đi ship</b> · Hotline: <b>1900 6789</b>.
+            </div>
+            <div>
+                <span class="badge-chip">🍓 24+ vị tươi</span>
+                <span class="badge-chip">🎟️ Mã 2ANHZAI -15%</span>
+                <span class="badge-chip">⏰ Giờ vàng 29K (14h–17h)</span>
+            </div>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ==================== THANH TÌM KIẾM & NÚT CHỨC NĂNG (NẰM DƯỚI BANNER) ====================
 cart_count = sum(i["qty"] for i in st.session_state.cart)
 b1, b2, b3, b4 = st.columns([2.2, 1, 0.9, 0.9], vertical_alignment="center")
 with b1:
@@ -544,7 +613,7 @@ with b2:
 with b3:
     orders_pop = st.popover(f"📦 Đơn ({len(st.session_state.orders)})", use_container_width=True)
 with b4:
-    if st.button("🤖🍦 AI", use_container_width=True):
+    if st.button("🤖🍦 Hỏi AI", use_container_width=True):
         st.session_state.chat_open = not st.session_state.chat_open
         st.rerun()
 
@@ -628,7 +697,7 @@ with orders_pop:
             st.session_state.latest_receipt = o
             st.rerun()
 
-# ==================== HÓA ĐƠN KIỂU SHOPEE (KHI VỪA ĐẶT) ====================
+# ==================== HÓA ĐƠN KIỂU SHOPEE ====================
 if st.session_state.latest_receipt:
     render_shopee_receipt(st.session_state.latest_receipt)
     _, c_btn, _ = st.columns([2, 1.4, 2])
@@ -637,30 +706,8 @@ if st.session_state.latest_receipt:
             st.session_state.latest_receipt = None
             st.rerun()
 
-# ==================== BANNER LỒNG ẢNH ====================
 st.markdown(
-    """
-    <div class="hero-banner">
-        <div>
-            <span class="shop-kicker">ARTISANAL GELATO &amp; SWEETS</span>
-            <div class="shop-name">🍦 CÂY CÀ-LEM CỦA 2 ANH ZAI</div>
-            <div class="shop-tagline">Ngọt ngào từng muỗng · Mát lạnh từng giây</div>
-            <div class="shop-desc">
-                Gelato thủ công từ trái cây tươi, ít ngọt, đóng gói đá khô 15 phút.
-                Phục vụ <b>Ăn tại đây</b> &amp; <b>Mang đi ship</b> · Hotline: <b>1900 6789</b>.
-            </div>
-            <div>
-                <span class="badge-chip">🍓 24+ vị tươi</span>
-                <span class="badge-chip">🎟️ Mã 2ANHZAI -15%</span>
-                <span class="badge-chip">⏰ Giờ vàng 29K (14h–17h)</span>
-            </div>
-        </div>
-        <div>
-            <img class="hero-photo" src="https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=900&q=85" alt="Cây Cà-Lem Của 2 Anh Zai">
-        </div>
-    </div>
-    <div class="promo-strip">🍦 ĐỒNG GIÁ 29K · 14:00 – 17:00 · Áp mã <b>2ANHZAI</b> giảm 15%</div>
-    """,
+    '<div class="promo-strip">🍦 ĐỒNG GIÁ 29K · 14:00 – 17:00 · Áp mã <b>2ANHZAI</b> giảm 15%</div>',
     unsafe_allow_html=True,
 )
 
@@ -734,6 +781,7 @@ if st.session_state.chat_open:
         st.rerun()
     st.markdown("</div>", unsafe_allow_html=True)
 
+# Nút tròn robot cầm kem cố định góc trái dưới
 st.markdown('<div class="robot-float-anchor"><div class="robot-btn-wrap">', unsafe_allow_html=True)
 if st.button("🤖🍦", key="fab_robot", help="Mở Chatbot Gemini AI"):
     st.session_state.chat_open = not st.session_state.chat_open
@@ -768,4 +816,3 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-
