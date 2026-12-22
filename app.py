@@ -95,7 +95,7 @@ def get_supabase_client():
     if not SUPABASE_AVAILABLE:
         return None
     url = get_secret("SUPABASE_URL")
-    key = get_secret("SUPABASE_ANON_KEY")
+    key = get_secret("SUPABASE_KEY")
     if not url or not key:
         return None
     return create_client(url, key)
