@@ -26,7 +26,7 @@ except ImportError:
 # CẤU HÌNH
 # =========================================================
 GEMINI_MODEL = "gemini-3.5-flash-lite"
-DEFAULT_OWNER_PIN = "2anhzai"  # Chủ quán có thể đổi trong Secrets: OWNER_PIN
+DEFAULT_OWNER_PIN = "2anhzai"  # Đổi trong Secrets: OWNER_PIN
 
 st.set_page_config(
     page_title="Cây Cà-Lem Của 2 Anh Zai",
@@ -59,18 +59,63 @@ GALAXY_CHIPS = [
     "Cách áp mã giảm 15%",
 ]
 
+SUPABASE_URL_NAMES = (
+    "SUPABASE_URL",
+    "NEXT_PUBLIC_SUPABASE_URL",
+)
+
+SUPABASE_KEY_NAMES = (
+    "SUPABASE_KEY",
+    "SUPABASE_PUBLISHABLE_KEY",
+    "SUPABASE_ANON_KEY",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+)
+
 
 # =========================================================
-# TIỆN ÍCH & SECRETS
+# TIỆN ÍCH, SECRETS & SUPABASE
 # =========================================================
-def get_secret(name: str, default: str = "") -> str:
-    val = os.getenv(name, "").strip()
-    if val:
-        return val
+def _lookup_config(name: str) -> str:
+    env_val = os.getenv(name, "").strip()
+    if env_val:
+        return env_val
+
     try:
-        return str(st.secrets.get(name, default)).strip()
+        if name in st.secrets:
+            return str(st.secrets[name]).strip()
+        lower_map = {str(k).strip().lower(): v for k, v in st.secrets.items()}
+        if name.lower() in lower_map:
+            return str(lower_map[name.lower()]).strip()
     except Exception:
-        return default
+        pass
+
+    env_lower = {str(k).strip().lower(): v for k, v in os.environ.items()}
+    return str(env_lower.get(name.lower(), "")).strip()
+
+
+def get_secret(name: str, default: str = "") -> str:
+    val = _lookup_config(name)
+    return val if val else default
+
+
+def get_supabase_config() -> tuple[str, str, str]:
+    url = ""
+    for k in SUPABASE_URL_NAMES:
+        url = _lookup_config(k)
+        if url:
+            break
+
+    key = ""
+    used_key = ""
+    for k in SUPABASE_KEY_NAMES:
+        val = _lookup_config(k)
+        if val:
+            key = val
+            used_key = k
+            break
+
+    return url.rstrip("/"), key, used_key
 
 
 def format_vnd(amount):
@@ -93,8 +138,7 @@ def gen_order_code():
 def get_supabase_client():
     if not SUPABASE_AVAILABLE:
         return None
-    url = get_secret("SUPABASE_URL")
-    key = get_secret("SUPABASE_ANON_KEY")
+    url, key, _ = get_supabase_config()
     if not url or not key:
         return None
     return create_client(url, key)
@@ -138,13 +182,20 @@ def save_order_to_supabase(order: dict) -> tuple[bool, str]:
             sb.table("order_items").insert(items_payload).execute()
         return True, "Đã lưu đơn vào Supabase."
     except Exception as e:
-        return False, f"Lỗi lưu Supabase: {str(e)[:200]}"
+        return False, f"Lỗi lưu Supabase: {str(e)[:220]}"
 
 
 def fetch_owner_orders_from_supabase(limit: int = 100) -> tuple[list[dict], str]:
+    url, key, _ = get_supabase_config()
+    if not SUPABASE_AVAILABLE:
+        return [], "Thiếu thư viện supabase trong requirements.txt."
+    if not url or not key:
+        return [], "Chưa cấu hình SUPABASE_URL / SUPABASE_KEY (hoặc SUPABASE_PUBLISHABLE_KEY)."
+
     sb = get_supabase_client()
     if sb is None:
-        return [], "Chưa cấu hình SUPABASE_URL / SUPABASE_ANON_KEY."
+        return [], "Không khởi tạo được Supabase client."
+
     try:
         res = (
             sb.table("orders")
@@ -182,7 +233,7 @@ def fetch_owner_orders_from_supabase(limit: int = 100) -> tuple[list[dict], str]
             })
         return formatted, ""
     except Exception as e:
-        return [], f"Lỗi tải đơn: {str(e)[:200]}"
+        return [], f"Lỗi tải đơn: {str(e)[:220]}"
 
 
 def save_chat_message_supabase(session_id: str, role: str, content: str):
@@ -326,7 +377,7 @@ for k, v in defaults.items():
 
 
 # =========================================================
-# CSS (KHÔNG DÙNG FIXED ĐÈ Ô NHẬP CHAT)
+# CSS
 # =========================================================
 st.markdown("""
 <style>
@@ -380,7 +431,7 @@ st.markdown("""
 
 
 # =========================================================
-# BANNER & THANH CHỨC NĂNG (KHÁCH CHỈ CẦN ĐẶT MÓN)
+# BANNER & THANH CHỨC NĂNG
 # =========================================================
 st.markdown("""
 <div class="hero-full-banner">
@@ -408,7 +459,7 @@ with c_owner:
 
 
 # =========================================================
-# GIỎ HÀNG KHÁCH (ĐẶT MÓN & LƯU SUPABASE)
+# GIỎ HÀNG KHÁCH
 # =========================================================
 with cart_pop:
     st.markdown("#### Giỏ hàng & Đặt món")
@@ -473,7 +524,7 @@ with cart_pop:
 
 
 # =========================================================
-# ĐĂNG NHẬP CHỦ QUÁN (DOANH THU + LỊCH SỬ + MÓN ĐÃ BÁN)
+# ĐĂNG NHẬP CHỦ QUÁN
 # =========================================================
 with owner_pop:
     st.markdown("#### 🔐 Đăng nhập chủ quán")
@@ -494,6 +545,7 @@ with owner_pop:
     else:
         col_r, col_l = st.columns(2)
         if col_r.button("Tải lại", use_container_width=True):
+            get_supabase_client.clear()
             orders, err = fetch_owner_orders_from_supabase()
             st.session_state.owner_orders = orders
             st.session_state.owner_error = err
@@ -511,7 +563,6 @@ with owner_pop:
         st.metric("Tổng doanh thu", format_vnd(total_revenue))
         st.metric("Số đơn hàng", len(orders))
 
-        # Thống kê món ăn đã bán
         dish_counts = {}
         for o in orders:
             for it in o.get("items", []):
@@ -531,7 +582,7 @@ with owner_pop:
 
 
 # =========================================================
-# CHATBOX GALAXY AI (KHÔNG BỊ CHE, GÕ TRỰC TIẾP ĐƯỢC)
+# CHATBOX GALAXY AI
 # =========================================================
 def handle_ai_prompt(user_prompt: str):
     st.session_state.chat_messages.append({"role": "user", "content": user_prompt})
@@ -548,6 +599,7 @@ def handle_ai_prompt(user_prompt: str):
             reply = f"Lỗi AI: `{str(e)[:200]}`"
     st.session_state.chat_messages.append({"role": "assistant", "content": reply})
     save_chat_message_supabase(st.session_state.session_id, "assistant", reply)
+
 
 if st.session_state.chat_open:
     st.markdown('<div class="galaxy-box"><span class="galaxy-badge">✦ Galaxy AI · Tư vấn & Đặt món</span></div>', unsafe_allow_html=True)
