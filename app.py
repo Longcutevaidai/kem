@@ -1,6 +1,6 @@
+import html
 import os
 import re
-import html
 from datetime import datetime
 
 import streamlit as st
@@ -36,74 +36,23 @@ st.set_page_config(
 )
 
 CATEGORIES = [
-    "Tất cả",
-    "Kem Gelato Ý",
-    "Kem Trái Cây",
-    "Kem Ly Đặc Biệt",
-    "Bánh Kem Lạnh",
-    "Topping",
+    "Tất cả", "Kem Gelato Ý", "Kem Trái Cây",
+    "Kem Ly Đặc Biệt", "Bánh Kem Lạnh", "Topping",
 ]
 
 PRODUCTS = [
-    {
-        "id": 1, "name": "Kem Dâu Tây Đà Lạt", "category": "Kem Trái Cây",
-        "desc": "Dâu tây tươi Đà Lạt, chua ngọt dịu nhẹ.",
-        "price1": 35000, "price2": 59000, "rating": 4.9, "reviews": "2.1k",
-        "image": "https://images.unsplash.com/photo-1557142046-c704a3adf364?auto=format&fit=crop&w=600&q=80",
-        "badge": "Best Seller",
-    },
-    {
-        "id": 2, "name": "Gelato Matcha Nhật Bản", "category": "Kem Gelato Ý",
-        "desc": "Matcha Uji mịn béo, hậu vị thanh mát.",
-        "price1": 38000, "price2": 65000, "rating": 4.8, "reviews": "1.5k",
-        "image": "https://images.unsplash.com/photo-1515823662972-da6a2e4d3002?auto=format&fit=crop&w=600&q=80",
-        "badge": "Yêu thích",
-    },
-    {
-        "id": 3, "name": "Kem Bơ Sầu Riêng Đặc Biệt", "category": "Kem Ly Đặc Biệt",
-        "desc": "Bơ Đắk Lắk sánh mịn quyện sầu riêng Ri6.",
-        "price1": 45000, "price2": 75000, "rating": 5.0, "reviews": "3.4k",
-        "image": "https://images.unsplash.com/photo-1570197788417-0e82375c9371?auto=format&fit=crop&w=600&q=80",
-        "badge": "Signature",
-    },
-    {
-        "id": 4, "name": "Chocolate Bỉ Phô Mai", "category": "Kem Gelato Ý",
-        "desc": "Cacao Bỉ 70% đắng nhẹ cùng phô mai béo.",
-        "price1": 39000, "price2": 67000, "rating": 4.9, "reviews": "1.8k",
-        "image": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=600&q=80",
-        "badge": "Hot",
-    },
-    {
-        "id": 5, "name": "Kem Xoài Cát Hòa Lộc", "category": "Kem Trái Cây",
-        "desc": "Xoài chín cây xay nhuyễn, mát lạnh sảng khoái.",
-        "price1": 36000, "price2": 62000, "rating": 4.8, "reviews": "980",
-        "image": "https://images.unsplash.com/photo-1501443762994-82bd5dace89a?auto=format&fit=crop&w=600&q=80",
-        "badge": "Mới",
-    },
-    {
-        "id": 6, "name": "Kem Sữa Chua Việt Quất", "category": "Kem Ly Đặc Biệt",
-        "desc": "Sữa chua lên men kết hợp sốt việt quất chua thanh.",
-        "price1": 37000, "price2": 64000, "rating": 4.9, "reviews": "1.2k",
-        "image": "https://images.unsplash.com/photo-1488900128323-21503983a07e?auto=format&fit=crop&w=600&q=80",
-        "badge": "",
-    },
-    {
-        "id": 7, "name": "Bánh Kem Lạnh Tiramisu", "category": "Bánh Kem Lạnh",
-        "desc": "Kem mascarpone mát lạnh, hương espresso dịu.",
-        "price1": 49000, "price2": 89000, "rating": 4.9, "reviews": "850",
-        "image": "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=600&q=80",
-        "badge": "Hot",
-    },
-    {
-        "id": 8, "name": "Combo Topping Trái Cây", "category": "Topping",
-        "desc": "Dâu tươi, việt quất, hạnh nhân rang mật ong.",
-        "price1": 25000, "price2": 42000, "rating": 4.7, "reviews": "620",
-        "image": "https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?auto=format&fit=crop&w=600&q=80",
-        "badge": "",
-    },
+    {"id": 1, "name": "Kem Dâu Tây Đà Lạt", "category": "Kem Trái Cây", "desc": "Dâu tây tươi Đà Lạt, chua ngọt dịu nhẹ.", "price1": 35000, "price2": 59000, "rating": 4.9, "reviews": "2.1k", "image": "https://images.unsplash.com/photo-1557142046-c704a3adf364?auto=format&fit=crop&w=600&q=80", "badge": "Best Seller"},
+    {"id": 2, "name": "Gelato Matcha Nhật Bản", "category": "Kem Gelato Ý", "desc": "Matcha Uji mịn béo, hậu vị thanh mát.", "price1": 38000, "price2": 65000, "rating": 4.8, "reviews": "1.5k", "image": "https://images.unsplash.com/photo-1515823662972-da6a2e4d3002?auto=format&fit=crop&w=600&q=80", "badge": "Yêu thích"},
+    {"id": 3, "name": "Kem Bơ Sầu Riêng Đặc Biệt", "category": "Kem Ly Đặc Biệt", "desc": "Bơ Đắk Lắk sánh mịn quyện sầu riêng Ri6.", "price1": 45000, "price2": 75000, "rating": 5.0, "reviews": "3.4k", "image": "https://images.unsplash.com/photo-1570197788417-0e82375c9371?auto=format&fit=crop&w=600&q=80", "badge": "Signature"},
+    {"id": 4, "name": "Chocolate Bỉ Phô Mai", "category": "Kem Gelato Ý", "desc": "Cacao Bỉ 70% đắng nhẹ cùng phô mai béo.", "price1": 39000, "price2": 67000, "rating": 4.9, "reviews": "1.8k", "image": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=600&q=80", "badge": "Hot"},
+    {"id": 5, "name": "Kem Xoài Cát Hòa Lộc", "category": "Kem Trái Cây", "desc": "Xoài chín cây xay nhuyễn, mát lạnh sảng khoái.", "price1": 36000, "price2": 62000, "rating": 4.8, "reviews": "980", "image": "https://images.unsplash.com/photo-1501443762994-82bd5dace89a?auto=format&fit=crop&w=600&q=80", "badge": "Mới"},
+    {"id": 6, "name": "Kem Sữa Chua Việt Quất", "category": "Kem Ly Đặc Biệt", "desc": "Sữa chua lên men kết hợp sốt việt quất chua thanh.", "price1": 37000, "price2": 64000, "rating": 4.9, "reviews": "1.2k", "image": "https://images.unsplash.com/photo-1488900128323-21503983a07e?auto=format&fit=crop&w=600&q=80", "badge": ""},
+    {"id": 7, "name": "Bánh Kem Lạnh Tiramisu", "category": "Bánh Kem Lạnh", "desc": "Kem mascarpone mát lạnh, hương espresso dịu.", "price1": 49000, "price2": 89000, "rating": 4.9, "reviews": "850", "image": "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=600&q=80", "badge": "Hot"},
+    {"id": 8, "name": "Combo Topping Trái Cây", "category": "Topping", "desc": "Dâu tươi, việt quất, hạnh nhân rang mật ong.", "price1": 25000, "price2": 42000, "rating": 4.7, "reviews": "620", "image": "https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?auto=format&fit=crop&w=600&q=80", "badge": ""},
 ]
 
 PROMO_CODES = {"2ANHZAI": 0.15, "KEM29K": 0.15}
+ORDER_STATUSES = ["pending", "confirmed", "completed", "cancelled"]
 GALAXY_CHIPS = [
     "Gợi ý vị kem ít ngọt",
     "Món nào hợp giờ vàng 29K?",
@@ -111,92 +60,51 @@ GALAXY_CHIPS = [
     "Cách áp mã giảm 15%",
 ]
 
-SUPABASE_URL_NAMES = (
-    "SUPABASE_URL",
-    "NEXT_PUBLIC_SUPABASE_URL",
-)
-SUPABASE_KEY_NAMES = (
-    "SUPABASE_ANON_KEY",
-    "SUPABASE_PUBLISHABLE_KEY",
-    "SUPABASE_KEY",
-    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-)
-
 
 # =========================================================
-# HÀM ĐỌC SECRETS & KẾT NỐI SUPABASE
+# TIỆN ÍCH & SECRETS
 # =========================================================
-def _clean_val(value) -> str:
-    s = str(value or "").strip()
-    if len(s) >= 2 and s[0] == s[-1] and s[0] in ('"', "'"):
-        s = s[1:-1].strip()
-    return s
-
-
-def _lookup_config(name: str) -> str:
-    # 1. Tìm trong biến môi trường
-    val = os.getenv(name, "")
-    if _clean_val(val):
-        return _clean_val(val)
-
-    env_lower = {str(k).strip().lower(): v for k, v in os.environ.items()}
-    if name.lower() in env_lower and _clean_val(env_lower[name.lower()]):
-        return _clean_val(env_lower[name.lower()])
-
-    # 2. Tìm trong st.secrets (không phân biệt hoa/thường)
-    try:
-        if name in st.secrets and _clean_val(st.secrets[name]):
-            return _clean_val(st.secrets[name])
-        secret_lower = {str(k).strip().lower(): v for k, v in st.secrets.items()}
-        if name.lower() in secret_lower and _clean_val(secret_lower[name.lower()]):
-            return _clean_val(secret_lower[name.lower()])
-    except Exception:
-        pass
-
-    return ""
-
-
 def get_secret(name: str, default: str = "") -> str:
-    val = _lookup_config(name)
-    return val if val else default
+    val = os.getenv(name, "").strip()
+    if val:
+        return val
+    try:
+        return str(st.secrets.get(name, default)).strip()
+    except Exception:
+        return default
 
 
-def get_supabase_config() -> tuple[str, str, str]:
-    url = ""
-    for k in SUPABASE_URL_NAMES:
-        val = _lookup_config(k)
-        if val:
-            url = val.rstrip("/")
-            break
+def format_vnd(amount):
+    return f"{int(amount):,}đ".replace(",", ".")
 
-    for k in SUPABASE_KEY_NAMES:
-        val = _lookup_config(k)
-        if val:
-            return url, val, k
 
-    return url, "", ""
+def size_labels(category):
+    if category == "Topping":
+        return "Phần nhỏ", "Phần lớn"
+    if category == "Bánh Kem Lạnh":
+        return "1 lát", "2 lát"
+    return "1 viên", "2 viên"
+
+
+def gen_order_code():
+    return f"ZAI-{datetime.now().strftime('%m%d-%H%M%S')}-{os.urandom(2).hex().upper()}"
 
 
 @st.cache_resource
 def get_supabase_client():
     if not SUPABASE_AVAILABLE:
         return None
-    url, key, _ = get_supabase_config()
+    url = get_secret("SUPABASE_URL")
+    key = get_secret("SUPABASE_ANON_KEY")
     if not url or not key:
         return None
-    client = create_client(url, key)
-    try:
-        client.postgrest.auth(key)
-    except Exception:
-        pass
-    return client
+    return create_client(url, key)
 
 
 def save_order_to_supabase(order: dict) -> tuple[bool, str]:
     sb = get_supabase_client()
     if sb is None:
-        return False, "Chưa kết nối Supabase (đơn lưu tạm trên phiên này)."
+        return False, "Chưa nối Supabase (đơn chỉ lưu tạm trên phiên này)."
     try:
         promo_val = order.get("promo") or None
         res = sb.table("orders").insert({
@@ -209,7 +117,7 @@ def save_order_to_supabase(order: dict) -> tuple[bool, str]:
             "promo_code": promo_val,
             "discount": int(order["discount"]),
             "total": int(order["total"]),
-            "status": "pending",
+            "status": order.get("status", "pending"),
         }).execute()
         if not res.data:
             return False, "Không lưu được đơn lên Supabase."
@@ -231,20 +139,13 @@ def save_order_to_supabase(order: dict) -> tuple[bool, str]:
             sb.table("order_items").insert(items_payload).execute()
         return True, "Đã lưu đơn vào Supabase."
     except Exception as e:
-        return False, f"Lỗi lưu Supabase: {str(e)[:220]}"
+        return False, f"Lỗi lưu Supabase: {str(e)[:200]}"
 
 
 def fetch_owner_orders_from_supabase(limit: int = 100) -> tuple[list[dict], str]:
-    url, key, _ = get_supabase_config()
-    if not SUPABASE_AVAILABLE:
-        return [], "Chưa cài thư viện supabase (thêm supabase>=2.0.0 vào requirements.txt)."
-    if not url or not key:
-        return [], "Chưa cấu hình SUPABASE_URL / SUPABASE_KEY (hoặc SUPABASE_ANON_KEY)."
-
     sb = get_supabase_client()
     if sb is None:
-        return [], "Không khởi tạo được Supabase client."
-
+        return [], "Chưa cấu hình SUPABASE_URL / SUPABASE_ANON_KEY."
     try:
         res = (
             sb.table("orders")
@@ -267,6 +168,7 @@ def fetch_owner_orders_from_supabase(limit: int = 100) -> tuple[list[dict], str]
                 for it in (r.get("order_items") or [])
             ]
             formatted.append({
+                "id": r.get("id"),
                 "code": r.get("order_code", ""),
                 "customer": r.get("customer_name", "Khách lẻ"),
                 "mode": r.get("dining_mode", ""),
@@ -282,7 +184,18 @@ def fetch_owner_orders_from_supabase(limit: int = 100) -> tuple[list[dict], str]
             })
         return formatted, ""
     except Exception as e:
-        return [], f"Lỗi tải đơn: {str(e)[:220]}"
+        return [], f"Lỗi tải đơn: {str(e)[:200]}"
+
+
+def update_order_status_supabase(order_code: str, new_status: str) -> tuple[bool, str]:
+    sb = get_supabase_client()
+    if sb is None:
+        return False, "Chưa cấu hình Supabase."
+    try:
+        sb.table("orders").update({"status": new_status}).eq("order_code", order_code).execute()
+        return True, f"Đã cập nhật {order_code} → {new_status}"
+    except Exception as e:
+        return False, f"Lỗi cập nhật: {str(e)[:200]}"
 
 
 def save_chat_message_supabase(session_id: str, role: str, content: str):
@@ -299,37 +212,14 @@ def save_chat_message_supabase(session_id: str, role: str, content: str):
         pass
 
 
-# =========================================================
-# HÀM TIỆN ÍCH CỬA HÀNG & AI
-# =========================================================
-def format_vnd(amount):
-    return f"{int(amount):,}đ".replace(",", ".")
-
-
-def size_labels(category):
-    if category == "Topping":
-        return "Phần nhỏ", "Phần lớn"
-    if category == "Bánh Kem Lạnh":
-        return "1 lát", "2 lát"
-    return "1 viên", "2 viên"
-
-
-def gen_order_code():
-    return f"ZAI-{datetime.now().strftime('%m%d-%H%M%S')}-{os.urandom(2).hex().upper()}"
-
-
 def add_to_cart(product, size_choice, price):
     for item in st.session_state.cart:
         if item["id"] == product["id"] and item["size"] == size_choice:
             item["qty"] += 1
             return
     st.session_state.cart.append({
-        "id": product["id"],
-        "name": product["name"],
-        "size": size_choice,
-        "price": int(price),
-        "qty": 1,
-        "image": product["image"],
+        "id": product["id"], "name": product["name"], "size": size_choice,
+        "price": int(price), "qty": 1, "image": product["image"],
     })
 
 
@@ -338,29 +228,20 @@ def build_store_context():
         f"- {p['name']} ({p['category']}): {format_vnd(p['price1'])} / {format_vnd(p['price2'])}"
         for p in PRODUCTS
     )
-    cart = "\n".join(
-        f"- {c['name']} ({c['size']}) x{c['qty']}"
-        for c in st.session_state.cart
-    ) or "- Trống"
-
+    cart = "\n".join(f"- {c['name']} ({c['size']}) x{c['qty']}" for c in st.session_state.cart) or "- Trống"
     return f"""
-Bạn là Galaxy AI tư vấn thân thiện của quán Cây Cà-Lem Của 2 Anh Zai.
-Hãy trả lời bằng tiếng Việt, ngắn gọn, dễ hiểu, lịch sự và tự nhiên.
-Chỉ tư vấn dựa trên menu và thông tin được cung cấp; không tự tạo món hoặc giá.
-Mã giảm giá 15%: 2ANHZAI và KEM29K.
-Chương trình giờ vàng 29K áp dụng từ 14:00 đến 17:00.
-
+Bạn là Galaxy AI của quán Cây Cà-Lem Của 2 Anh Zai. Trả lời ngắn gọn, tự nhiên, tiếng Việt.
+Chỉ tư vấn dựa trên menu và thông tin dưới đây. Mã giảm 15%: 2ANHZAI, KEM29K. Giờ vàng 29K: 14:00–17:00.
 MENU:
 {menu}
-
-GIỎ HÀNG HIỆN TẠI:
+GIỎ HÀNG:
 {cart}
 """.strip()
 
 
 def ask_gemini(prompt: str, api_key: str) -> str:
     if not GENAI_AVAILABLE:
-        raise RuntimeError("Chưa cài thư viện google-genai.")
+        raise RuntimeError("Chưa cài google-genai.")
     client = genai.Client(api_key=api_key)
     contents = [
         types.Content(
@@ -424,6 +305,7 @@ def render_receipt(order):
         f'<div><b>Hình thức:</b> {html.escape(str(order.get("mode", "")))}</div>'
         f'<div><b>Địa chỉ:</b> {html.escape(str(order.get("address", "")))}</div>'
         f'<div><b>SĐT:</b> {html.escape(str(order.get("phone", "") or "Không có"))}</div>'
+        f'<div><b>Trạng thái:</b> {html.escape(str(order.get("status", "pending")))}</div>'
         '</div><div class="receipt-box"><b>Món đã đặt</b>'
         f'{"".join(rows)}</div><div class="receipt-box totals">'
         f'<div><span>Tạm tính</span><b>{format_vnd(order.get("subtotal", 0))}</b></div>'
@@ -458,7 +340,7 @@ for k, v in defaults.items():
 
 
 # =========================================================
-# CSS (KHÔNG DÙNG FIXED ĐÈ Ô NHẬP CHAT)
+# CSS
 # =========================================================
 st.markdown("""
 <style>
@@ -592,6 +474,7 @@ with cart_pop:
                 "promo": st.session_state.promo_code,
                 "discount": discount,
                 "total": total,
+                "status": "pending",
                 "time": datetime.now().strftime("%d/%m/%Y %H:%M"),
             }
             ok, msg = save_order_to_supabase(new_order)
@@ -600,12 +483,12 @@ with cart_pop:
             st.session_state.promo_code = ""
             st.toast(msg)
             if st.session_state.owner_authed and ok:
-                st.session_state.owner_orders, _ = fetch_owner_orders_from_supabase()
+                st.session_state.owner_orders, st.session_state.owner_error = fetch_owner_orders_from_supabase()
             st.rerun()
 
 
 # =========================================================
-# ĐĂNG NHẬP CHỦ QUÁN (DOANH THU + MÓN ĐÃ BÁN + LỊCH SỬ)
+# ĐĂNG NHẬP CHỦ QUÁN
 # =========================================================
 with owner_pop:
     st.markdown("#### 🔐 Đăng nhập chủ quán")
@@ -626,7 +509,6 @@ with owner_pop:
     else:
         col_r, col_l = st.columns(2)
         if col_r.button("Tải lại", use_container_width=True):
-            get_supabase_client.clear()
             orders, err = fetch_owner_orders_from_supabase()
             st.session_state.owner_orders = orders
             st.session_state.owner_error = err
@@ -638,16 +520,16 @@ with owner_pop:
 
         if st.session_state.owner_error:
             st.warning(st.session_state.owner_error)
-            u, k, src = get_supabase_config()
-            st.caption(f"Đang dùng: `{src or 'none'}` · prefix: `{k[:14]}...` (dài {len(k)}) · url: `{u}`")
 
         orders = st.session_state.owner_orders
-        total_revenue = sum(o["total"] for o in orders)
-        st.metric("Tổng doanh thu", format_vnd(total_revenue))
+        valid_revenue = sum(o["total"] for o in orders if o.get("status") != "cancelled")
+        st.metric("Doanh thu (trừ đơn hủy)", format_vnd(valid_revenue))
         st.metric("Số đơn hàng", len(orders))
 
         dish_counts = {}
         for o in orders:
+            if o.get("status") == "cancelled":
+                continue
             for it in o.get("items", []):
                 dish_counts[it["name"]] = dish_counts.get(it["name"], 0) + int(it.get("qty", 1))
         if dish_counts:
@@ -659,13 +541,28 @@ with owner_pop:
         for idx, o in enumerate(orders[:20]):
             st.write(f"**{o['code']}** · {o['customer']} · {format_vnd(o['total'])}")
             st.caption(f"{o['mode']} · {o['phone'] or 'Không SĐT'} · {o['time']}")
+            cur_status = o.get("status", "pending")
+            status_idx = ORDER_STATUSES.index(cur_status) if cur_status in ORDER_STATUSES else 0
+            new_st = st.selectbox(
+                "Trạng thái",
+                ORDER_STATUSES,
+                index=status_idx,
+                key=f"st_{o['code']}_{idx}",
+                label_visibility="collapsed",
+            )
+            if new_st != cur_status:
+                ok_u, msg_u = update_order_status_supabase(o["code"], new_st)
+                st.toast(msg_u)
+                if ok_u:
+                    st.session_state.owner_orders, st.session_state.owner_error = fetch_owner_orders_from_supabase()
+                    st.rerun()
             if st.button("Xem hóa đơn", key=f"own_rec_{idx}", use_container_width=True):
                 st.session_state.latest_receipt = o
                 st.rerun()
 
 
 # =========================================================
-# CHATBOX GALAXY AI (KHÔNG BỊ CHE, GÕ TRỰC TIẾP ĐƯỢC)
+# CHATBOX GALAXY AI
 # =========================================================
 def handle_ai_prompt(user_prompt: str):
     st.session_state.chat_messages.append({"role": "user", "content": user_prompt})
