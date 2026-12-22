@@ -15,11 +15,10 @@ except ImportError:
     GENAI_AVAILABLE = False
 
 try:
-    from supabase import create_client, Client
+    from supabase import create_client
     SUPABASE_AVAILABLE = True
 except ImportError:
     create_client = None
-    Client = None
     SUPABASE_AVAILABLE = False
 
 
@@ -27,6 +26,7 @@ except ImportError:
 # CẤU HÌNH
 # =========================================================
 GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_OWNER_PIN = "2anhzai"  # Chủ quán có thể đổi trong Secrets: OWNER_PIN
 
 st.set_page_config(
     page_title="Cây Cà-Lem Của 2 Anh Zai",
@@ -103,11 +103,10 @@ def get_supabase_client():
 def save_order_to_supabase(order: dict) -> tuple[bool, str]:
     sb = get_supabase_client()
     if sb is None:
-        return False, "Chưa cấu hình SUPABASE_URL / SUPABASE_ANON_KEY (đơn vẫn lưu tạm trên phiên)."
-
+        return False, "Chưa nối Supabase (đơn chỉ lưu tạm trên phiên này)."
     try:
         promo_val = order.get("promo") or None
-        order_payload = {
+        res = sb.table("orders").insert({
             "order_code": order["code"],
             "customer_name": order["customer"],
             "dining_mode": order["mode"],
@@ -118,10 +117,9 @@ def save_order_to_supabase(order: dict) -> tuple[bool, str]:
             "discount": int(order["discount"]),
             "total": int(order["total"]),
             "status": "pending",
-        }
-        res = sb.table("orders").insert(order_payload).execute()
+        }).execute()
         if not res.data:
-            return False, "Không nhận được phản hồi khi tạo đơn trên Supabase."
+            return False, "Không lưu được đơn lên Supabase."
 
         order_id = res.data[0]["id"]
         items_payload = [
@@ -138,28 +136,25 @@ def save_order_to_supabase(order: dict) -> tuple[bool, str]:
         ]
         if items_payload:
             sb.table("order_items").insert(items_payload).execute()
-        return True, "Đã lưu đơn lên Supabase."
+        return True, "Đã lưu đơn vào Supabase."
     except Exception as e:
-        return False, f"Lỗi lưu Supabase: {str(e)[:220]}"
+        return False, f"Lỗi lưu Supabase: {str(e)[:200]}"
 
 
-def fetch_owner_orders_from_supabase(limit: int = 30) -> tuple[list[dict], str]:
+def fetch_owner_orders_from_supabase(limit: int = 100) -> tuple[list[dict], str]:
     sb = get_supabase_client()
     if sb is None:
-        return [], "Chưa kết nối Supabase."
-
+        return [], "Chưa cấu hình SUPABASE_URL / SUPABASE_ANON_KEY."
     try:
-        orders_res = (
+        res = (
             sb.table("orders")
             .select("*, order_items(*)")
             .order("ordered_at", desc=True)
             .limit(limit)
             .execute()
         )
-        rows = orders_res.data or []
         formatted = []
-        for r in rows:
-            raw_items = r.get("order_items") or []
+        for r in (res.data or []):
             items = [
                 {
                     "id": it.get("product_id"),
@@ -169,9 +164,8 @@ def fetch_owner_orders_from_supabase(limit: int = 30) -> tuple[list[dict], str]:
                     "qty": int(it.get("qty", 1)),
                     "image": it.get("image_url", ""),
                 }
-                for it in raw_items
+                for it in (r.get("order_items") or [])
             ]
-            ordered_at = str(r.get("ordered_at", ""))[:16].replace("T", " ")
             formatted.append({
                 "code": r.get("order_code", ""),
                 "customer": r.get("customer_name", "Khách lẻ"),
@@ -184,11 +178,11 @@ def fetch_owner_orders_from_supabase(limit: int = 30) -> tuple[list[dict], str]:
                 "discount": int(r.get("discount", 0)),
                 "total": int(r.get("total", 0)),
                 "status": r.get("status", "pending"),
-                "time": ordered_at,
+                "time": str(r.get("ordered_at", ""))[:16].replace("T", " "),
             })
         return formatted, ""
     except Exception as e:
-        return [], f"Lỗi tải lịch sử đơn: {str(e)[:220]}"
+        return [], f"Lỗi tải đơn: {str(e)[:200]}"
 
 
 def save_chat_message_supabase(session_id: str, role: str, content: str):
@@ -283,23 +277,22 @@ def render_receipt(order):
             f'<img src="{html.escape(str(item.get("image", "")), quote=True)}" loading="lazy">'
             '<div class="receipt-item-info">'
             f'<b>{html.escape(str(item.get("name", "Sản phẩm")))}</b>'
-            f'<small>Quy cách: {html.escape(str(item.get("size", "")))} · x{qty}</small>'
-            f'<small>Đơn giá: {format_vnd(unit_price)}</small>'
+            f'<small>{html.escape(str(item.get("size", "")))} · x{qty} · {format_vnd(unit_price)}</small>'
             '</div>'
             f'<strong>{format_vnd(unit_price * qty)}</strong>'
             '</div>'
         )
-    receipt_html = (
+    st.html(
         '<div class="receipt-wrap"><div class="receipt-head">'
-        '<div>🧾 HÓA ĐƠN ĐIỆN TỬ · 2 ANH ZAI EXPRESS</div>'
+        '<div>🧾 HÓA ĐƠN ĐIỆN TỬ · 2 ANH ZAI</div>'
         '<h3>Đặt hàng thành công!</h3>'
         f'<small>Mã đơn: <b>{html.escape(str(order.get("code", "")))}</b> · {html.escape(str(order.get("time", "")))}</small>'
         '</div><div class="receipt-box">'
-        f'<div><b>Khách hàng:</b> {html.escape(str(order.get("customer", "Khách lẻ")))}</div>'
+        f'<div><b>Khách:</b> {html.escape(str(order.get("customer", "Khách lẻ")))}</div>'
         f'<div><b>Hình thức:</b> {html.escape(str(order.get("mode", "")))}</div>'
         f'<div><b>Địa chỉ:</b> {html.escape(str(order.get("address", "")))}</div>'
         f'<div><b>SĐT:</b> {html.escape(str(order.get("phone", "") or "Không có"))}</div>'
-        '</div><div class="receipt-box"><b>Sản phẩm đã đặt</b>'
+        '</div><div class="receipt-box"><b>Món đã đặt</b>'
         f'{"".join(rows)}</div><div class="receipt-box totals">'
         f'<div><span>Tạm tính</span><b>{format_vnd(order.get("subtotal", 0))}</b></div>'
         f'<div><span>Giảm giá ({html.escape(str(order.get("promo") or "Không"))})</span><b>-{format_vnd(order.get("discount", 0))}</b></div>'
@@ -307,7 +300,6 @@ def render_receipt(order):
         f'<div class="grand-total"><span>Tổng thanh toán</span><b>{format_vnd(order.get("total", 0))}</b></div>'
         '</div></div>'
     )
-    st.html(receipt_html)
 
 
 # =========================================================
@@ -325,7 +317,7 @@ defaults = {
     "owner_error": "",
     "chat_messages": [{
         "role": "assistant",
-        "content": "Xin chào! Mình là **Galaxy AI** của Cây Cà-Lem Của 2 Anh Zai 🍦. Chọn gợi ý bên dưới hoặc hỏi mình nhé.",
+        "content": "Xin chào! Mình là **Galaxy AI** của quán. Bạn cần hỏi vị kem hay đặt món nào?",
     }],
 }
 for k, v in defaults.items():
@@ -334,7 +326,7 @@ for k, v in defaults.items():
 
 
 # =========================================================
-# CSS (SAMSUNG GALAXY AI STYLE)
+# CSS (KHÔNG DÙNG FIXED ĐÈ Ô NHẬP CHAT)
 # =========================================================
 st.markdown("""
 <style>
@@ -344,35 +336,32 @@ st.markdown("""
 }
 .stApp {color:#4A2530 !important;}
 .hero-full-banner {
-    width:100%; min-height:340px; border-radius:30px; overflow:hidden;
+    width:100%; min-height:280px; border-radius:26px; overflow:hidden;
     display:flex; align-items:center; justify-content:center; text-align:center;
-    padding:36px 20px; margin-bottom:16px; border:2px solid #F6BBD0;
+    padding:28px 18px; margin-bottom:14px; border:2px solid #F6BBD0;
     background-image:linear-gradient(180deg,rgba(255,241,246,.72),rgba(232,250,242,.72)),
     url("https://images.unsplash.com/photo-1501443762994-82bd5dace89a?auto=format&fit=crop&w=1600&q=85");
     background-size:cover; background-position:center;
 }
 .hero-glass {
-    max-width:780px; background:rgba(255,253,250,.82); backdrop-filter:blur(12px);
-    border:2px solid #fff; border-radius:26px; padding:24px 30px;
+    max-width:760px; background:rgba(255,253,250,.86); backdrop-filter:blur(10px);
+    border:2px solid #fff; border-radius:22px; padding:20px 26px;
 }
-.shop-name {font-size:clamp(1.7rem,4vw,2.5rem);font-weight:900;color:#6B1D3B!important;margin:6px 0;}
+.shop-name {font-size:clamp(1.6rem,4vw,2.4rem);font-weight:900;color:#6B1D3B!important;margin:0 0 6px;}
 .promo-strip {background:linear-gradient(90deg,#E6F7F1,#FFF3D9,#FFEAF1);border:1.5px solid #99F6E4;color:#0F766E!important;border-radius:16px;padding:10px 14px;text-align:center;font-weight:800;margin:12px 0 16px;}
-.menu-card {background:#fff;border:1.5px solid #F5C7D8;border-radius:20px;padding:12px;display:flex;flex-direction:column;height:390px;margin-bottom:6px;}
+.menu-card {background:#fff;border:1.5px solid #F5C7D8;border-radius:20px;padding:12px;display:flex;flex-direction:column;height:385px;margin-bottom:6px;}
 .menu-img {width:100%;height:165px;object-fit:cover;border-radius:14px;}
 .menu-meta {display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-weight:700;}
 .menu-name {font-size:15.5px;font-weight:800;color:#6B1D3B!important;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .menu-desc {font-size:12.5px;color:#7D4E5D!important;min-height:34px;margin-top:3px;}
 .menu-price {margin-top:auto;font-size:17px;font-weight:900;color:#0F766E!important;}
-.galaxy-chat {
-    background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(244,240,255,.94));
-    backdrop-filter: blur(18px);
-    border: 2px solid transparent;
-    background-clip: padding-box;
-    box-shadow: 0 14px 36px rgba(109,40,217,.16), 0 0 0 2px #D8B4FE;
-    border-radius: 28px; padding: 18px 20px; margin: 14px 0 18px;
+.galaxy-box {
+    background: linear-gradient(145deg,#FFFFFF,#F5F0FF);
+    border: 2px solid #C084FC; border-radius: 22px;
+    padding: 16px 18px; margin: 12px 0 16px;
 }
 .galaxy-badge {
-    display:inline-flex; align-items:center; gap:6px;
+    display:inline-block;
     background: linear-gradient(90deg,#6D28D9,#DB2777,#0D9488);
     color:#fff!important; font-weight:800; font-size:12px;
     padding:5px 12px; border-radius:999px;
@@ -386,37 +375,40 @@ st.markdown("""
 .receipt-item-info {flex:1;display:flex;flex-direction:column;}
 .totals > div {display:flex;justify-content:space-between;}
 .grand-total {font-size:16px;font-weight:900;color:#9D174D!important;}
-.st-key-floating_ai_container {position:fixed!important;right:18px!important;bottom:20px!important;z-index:100000!important;display:flex!important;gap:10px!important;align-items:center!important;}
-.ai-float-label {background:#fff;border:1.5px solid #C084FC;border-radius:999px;padding:8px 13px;color:#6B21A8!important;font-weight:900;}
-.st-key-floating_ai_container div.stButton > button {width:64px!important;height:64px!important;border-radius:50%!important;background:linear-gradient(135deg,#6D28D9,#DB2777)!important;color:#fff!important;border:3px solid #fff!important;}
 </style>
 """, unsafe_allow_html=True)
 
 
 # =========================================================
-# BANNER & TOP BAR
+# BANNER & THANH CHỨC NĂNG (KHÁCH CHỈ CẦN ĐẶT MÓN)
 # =========================================================
 st.markdown("""
 <div class="hero-full-banner">
   <div class="hero-glass">
     <div class="shop-name">🍦 CÂY CÀ-LEM CỦA 2 ANH ZAI</div>
-    <div>Gelato trái cây tươi · Ít ngọt · Đóng gói đá khô 15 phút · Hotline: <b>1900 6789</b></div>
+    <div>Gelato trái cây tươi · Ít ngọt · Giao đá khô 15 phút · Hotline: <b>1900 6789</b></div>
   </div>
 </div>
 """, unsafe_allow_html=True)
 
 cart_count = sum(item["qty"] for item in st.session_state.cart)
-col_search, col_cart, col_owner = st.columns([3, 1.15, 1.15], vertical_alignment="center")
-with col_search:
+c_search, c_cart, c_ai, c_owner = st.columns([2.6, 1.1, 1.0, 1.2], vertical_alignment="center")
+with c_search:
     search_q = st.text_input("Tìm kem", placeholder="Tìm vị kem... (Dâu, Matcha, Sầu riêng)", label_visibility="collapsed")
-with col_cart:
+with c_cart:
     cart_pop = st.popover(f"🛒 Giỏ hàng ({cart_count})", use_container_width=True)
-with col_owner:
-    owner_pop = st.popover("🔐 Lịch sử (Chủ quán)", use_container_width=True)
+with c_ai:
+    ai_label = "✖ Đóng AI" if st.session_state.chat_open else "✦ Galaxy AI"
+    if st.button(ai_label, use_container_width=True):
+        st.session_state.chat_open = not st.session_state.chat_open
+        st.rerun()
+with c_owner:
+    owner_label = "📊 Quản lý (Đã mở)" if st.session_state.owner_authed else "🔐 Chủ quán"
+    owner_pop = st.popover(owner_label, use_container_width=True)
 
 
 # =========================================================
-# GIỎ HÀNG & LƯU ĐƠN SUPABASE
+# GIỎ HÀNG KHÁCH (ĐẶT MÓN & LƯU SUPABASE)
 # =========================================================
 with cart_pop:
     st.markdown("#### Giỏ hàng & Đặt món")
@@ -455,7 +447,7 @@ with cart_pop:
 
     if st.button("Xác nhận đặt hàng", type="primary", use_container_width=True, disabled=not st.session_state.cart):
         if dining_mode == "Mang đi ship" and (not ship_address.strip() or not receiver_phone.strip()):
-            st.warning("Vui lòng nhập đầy đủ địa chỉ và số điện thoại.")
+            st.warning("Vui lòng nhập địa chỉ và số điện thoại.")
         else:
             new_order = {
                 "code": gen_order_code(),
@@ -481,17 +473,16 @@ with cart_pop:
 
 
 # =========================================================
-# LỊCH SỬ MUA HÀNG — CHỈ CHỦ QUÁN ĐỌC
+# ĐĂNG NHẬP CHỦ QUÁN (DOANH THU + LỊCH SỬ + MÓN ĐÃ BÁN)
 # =========================================================
 with owner_pop:
-    st.markdown("#### 🔐 Lịch sử đơn hàng (Chủ quán)")
-    expected_pin = get_secret("OWNER_PIN")
+    st.markdown("#### 🔐 Đăng nhập chủ quán")
+    expected_pin = get_secret("OWNER_PIN", DEFAULT_OWNER_PIN)
 
-    if not expected_pin:
-        st.error("Chưa cấu hình `OWNER_PIN` trong Secrets. Tạm khóa xem lịch sử.")
-    elif not st.session_state.owner_authed:
-        pin_input = st.text_input("Nhập mã PIN chủ quán", type="password", key="owner_pin_input")
-        if st.button("Mở khóa lịch sử", type="primary", use_container_width=True):
+    if not st.session_state.owner_authed:
+        st.caption("Khách hàng không cần đăng nhập. Chỉ chủ quán mới xem được doanh thu & lịch sử.")
+        pin_input = st.text_input("Mã PIN chủ quán", type="password", placeholder="Mặc định: 2anhzai", key="owner_pin_input")
+        if st.button("Đăng nhập", type="primary", use_container_width=True):
             if pin_input == expected_pin:
                 st.session_state.owner_authed = True
                 orders, err = fetch_owner_orders_from_supabase()
@@ -499,7 +490,7 @@ with owner_pop:
                 st.session_state.owner_error = err
                 st.rerun()
             else:
-                st.error("Sai mã PIN chủ quán.")
+                st.error("Sai mã PIN.")
     else:
         col_r, col_l = st.columns(2)
         if col_r.button("Tải lại", use_container_width=True):
@@ -507,7 +498,7 @@ with owner_pop:
             st.session_state.owner_orders = orders
             st.session_state.owner_error = err
             st.rerun()
-        if col_l.button("Khóa lại", use_container_width=True):
+        if col_l.button("Đăng xuất", use_container_width=True):
             st.session_state.owner_authed = False
             st.session_state.owner_orders = []
             st.rerun()
@@ -515,14 +506,68 @@ with owner_pop:
         if st.session_state.owner_error:
             st.warning(st.session_state.owner_error)
 
-        if not st.session_state.owner_orders:
-            st.caption("Chưa có đơn hàng nào trên Supabase.")
-        for idx, order in enumerate(st.session_state.owner_orders):
-            st.write(f"**{order['code']}** · {order['customer']} · {format_vnd(order['total'])}")
-            st.caption(f"{order['mode']} · {order['phone'] or 'Không SĐT'} · {order['time']}")
-            if st.button("Xem hóa đơn", key=f"owner_rec_{idx}", use_container_width=True):
-                st.session_state.latest_receipt = order
+        orders = st.session_state.owner_orders
+        total_revenue = sum(o["total"] for o in orders)
+        st.metric("Tổng doanh thu", format_vnd(total_revenue))
+        st.metric("Số đơn hàng", len(orders))
+
+        # Thống kê món ăn đã bán
+        dish_counts = {}
+        for o in orders:
+            for it in o.get("items", []):
+                dish_counts[it["name"]] = dish_counts.get(it["name"], 0) + int(it.get("qty", 1))
+        if dish_counts:
+            st.markdown("**Món ăn đã bán**")
+            for name, qty in sorted(dish_counts.items(), key=lambda x: x[1], reverse=True):
+                st.caption(f"• {name}: {qty} phần")
+
+        st.markdown("**Đơn gần đây**")
+        for idx, o in enumerate(orders[:20]):
+            st.write(f"**{o['code']}** · {o['customer']} · {format_vnd(o['total'])}")
+            st.caption(f"{o['mode']} · {o['phone'] or 'Không SĐT'} · {o['time']}")
+            if st.button("Xem hóa đơn", key=f"own_rec_{idx}", use_container_width=True):
+                st.session_state.latest_receipt = o
                 st.rerun()
+
+
+# =========================================================
+# CHATBOX GALAXY AI (KHÔNG BỊ CHE, GÕ TRỰC TIẾP ĐƯỢC)
+# =========================================================
+def handle_ai_prompt(user_prompt: str):
+    st.session_state.chat_messages.append({"role": "user", "content": user_prompt})
+    save_chat_message_supabase(st.session_state.session_id, "user", user_prompt)
+    auto_msg = try_auto_add(user_prompt)
+    api_key = get_secret("GEMINI_API_KEY")
+    if not api_key:
+        reply = "Chưa có `GEMINI_API_KEY` trong Secrets."
+    else:
+        try:
+            ai_reply = ask_gemini(user_prompt, api_key)
+            reply = (auto_msg + "\n\n" if auto_msg else "") + ai_reply
+        except Exception as e:
+            reply = f"Lỗi AI: `{str(e)[:200]}`"
+    st.session_state.chat_messages.append({"role": "assistant", "content": reply})
+    save_chat_message_supabase(st.session_state.session_id, "assistant", reply)
+
+if st.session_state.chat_open:
+    st.markdown('<div class="galaxy-box"><span class="galaxy-badge">✦ Galaxy AI · Tư vấn & Đặt món</span></div>', unsafe_allow_html=True)
+    chip_cols = st.columns(len(GALAXY_CHIPS))
+    for i, chip in enumerate(GALAXY_CHIPS):
+        if chip_cols[i].button(chip, key=f"chip_{i}", use_container_width=True):
+            handle_ai_prompt(chip)
+            st.rerun()
+
+    for m in st.session_state.chat_messages[-6:]:
+        with st.chat_message(m["role"]):
+            st.markdown(m["content"])
+
+    with st.form("galaxy_ai_form", clear_on_submit=True):
+        f_col1, f_col2 = st.columns([5, 1])
+        q_text = f_col1.text_input("Câu hỏi cho AI", placeholder="Nhập câu hỏi... VD: Gợi ý kem ít ngọt hoặc thêm 1 Kem Dâu", label_visibility="collapsed")
+        submitted = f_col2.form_submit_button("Gửi", use_container_width=True)
+        if submitted and q_text.strip():
+            handle_ai_prompt(q_text.strip())
+            st.rerun()
 
 
 # =========================================================
@@ -569,53 +614,3 @@ for start in range(0, len(filtered), 4):
                 add_to_cart(p, chosen_size, price)
                 st.toast(f"Đã thêm {p['name']} ({chosen_size})")
                 st.rerun()
-
-
-# =========================================================
-# CHATBOX AI KIỂU SAMSUNG GALAXY AI
-# =========================================================
-def handle_ai_prompt(user_prompt: str):
-    st.session_state.chat_messages.append({"role": "user", "content": user_prompt})
-    save_chat_message_supabase(st.session_state.session_id, "user", user_prompt)
-    auto_msg = try_auto_add(user_prompt)
-    api_key = get_secret("GEMINI_API_KEY")
-    if not api_key:
-        reply = "Chưa có `GEMINI_API_KEY` trong Secrets."
-    else:
-        try:
-            ai_reply = ask_gemini(user_prompt, api_key)
-            reply = (auto_msg + "\n\n" if auto_msg else "") + ai_reply
-        except Exception as e:
-            reply = f"Lỗi AI: `{str(e)[:220]}`"
-    st.session_state.chat_messages.append({"role": "assistant", "content": reply})
-    save_chat_message_supabase(st.session_state.session_id, "assistant", reply)
-
-if st.session_state.chat_open:
-    st.markdown('<div class="galaxy-chat">', unsafe_allow_html=True)
-    h1, h2 = st.columns([6, 1])
-    h1.markdown('<span class="galaxy-badge">✦ Galaxy AI · 2 Anh Zai</span>', unsafe_allow_html=True)
-    if h2.button("Đóng", key="close_galaxy"):
-        st.session_state.chat_open = False
-        st.rerun()
-
-    chip_cols = st.columns(len(GALAXY_CHIPS))
-    for i, chip in enumerate(GALAXY_CHIPS):
-        if chip_cols[i].button(chip, key=f"chip_{i}", use_container_width=True):
-            handle_ai_prompt(chip)
-            st.rerun()
-
-    for m in st.session_state.chat_messages[-8:]:
-        with st.chat_message(m["role"]):
-            st.markdown(m["content"])
-
-    prompt = st.chat_input("Hỏi Galaxy AI về vị kem, giá hoặc đặt món...")
-    if prompt:
-        handle_ai_prompt(prompt)
-        st.rerun()
-    st.markdown("</div>", unsafe_allow_html=True)
-
-with st.container(key="floating_ai_container"):
-    st.markdown('<div class="ai-float-label">✦ GALAXY AI</div>', unsafe_allow_html=True)
-    if st.button("✦", key="floating_ai_button", help="Mở Galaxy AI"):
-        st.session_state.chat_open = not st.session_state.chat_open
-        st.rerun()
