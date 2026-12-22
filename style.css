@@ -1,0 +1,111 @@
+
+[data-testid="stSidebar"], [data-testid="collapsedControl"] {display:none !important;}
+.stApp, [data-testid="stHeader"] {
+    background: linear-gradient(180deg,#FFF3F7 0%,#FFFBF4 52%,#ECF9F3 100%) !important;
+}
+.stApp { color:#4A2530 !important; }
+.stApp p, .stApp label, .stApp [data-testid="stMarkdownContainer"],
+.stApp [data-testid="stWidgetLabel"] { color:#4A2530; }
+/* Không áp màu chữ đại trà lên mọi div/span: tránh đè màu của nút và hóa đơn. */
+[data-testid="stPopoverBody"], [data-testid="stPopoverBody"] *,
+[data-testid="stChatMessage"], [data-testid="stChatMessage"] *,
+.receipt-box, .receipt-box *, .menu-card { color:#4A2530; }
+.receipt-head, .receipt-head * { color:#FFFFFF !important; }
+.receipt-item-info small { color:#7D4E5D !important; }
+.receipt-item strong, .menu-price { color:#0F766E !important; }
+.grand-total, .grand-total * { color:#9D174D !important; }
+[data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea,
+[data-testid="stChatInput"] textarea, [data-baseweb="select"] > div,
+[data-baseweb="input"] > div {
+    background:#fff !important; color:#4A2530 !important;
+    -webkit-text-fill-color:#4A2530 !important;
+    border:1.5px solid #F3B6CA !important; border-radius:14px !important;
+}
+[data-testid="stTextInput"] input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder,
+[data-testid="stChatInput"] textarea::placeholder {
+    color:#A46B7A !important; -webkit-text-fill-color:#A46B7A !important;
+}
+[data-testid="stPopover"] button {
+    background:linear-gradient(135deg,#FFE4EE,#FFF6F9) !important;
+    color:#9D174D !important; border:1.5px solid #F2A7C1 !important;
+    border-radius:999px !important; font-weight:800 !important;
+}
+[data-testid="stPopoverBody"], div[data-baseweb="popover"] > div {
+    background:#FFFDFB !important; color:#4A2530 !important; border-radius:18px !important;
+}
+[data-testid="stRadio"] label, [data-testid="stCheckbox"] label,
+[data-testid="stSelectbox"] label { color:#4A2530 !important; }
+[data-testid="stRadio"] p { color:#4A2530 !important; }
+div.stButton > button {
+    border-radius:999px !important; font-weight:800 !important;
+    border:1.5px solid #F2B5C9 !important;
+}
+div.stButton > button[kind="secondary"] {
+    background:#FFFDFB !important; color:#6B273E !important;
+}
+div.stButton > button[kind="primary"] {
+    background:linear-gradient(135deg,#0D9488,#0F766E) !important;
+    color:#fff !important; border:0 !important;
+}
+.hero-full-banner {
+    width:100%; min-height:370px; border-radius:30px; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    padding:40px 22px; margin-bottom:18px; border:2px solid #F6BBD0;
+    box-shadow:0 16px 36px rgba(219,39,119,.14);
+    background-image:linear-gradient(180deg,rgba(255,241,246,.70),rgba(255,250,243,.58),rgba(232,250,242,.72)),
+    url("https://images.unsplash.com/photo-1501443762994-82bd5dace89a?auto=format&fit=crop&w=1600&q=85");
+    background-size:cover; background-position:center;
+}
+.hero-glass {
+    max-width:800px; background:rgba(255,253,250,.78); backdrop-filter:blur(8px);
+    border:2px solid #fff; border-radius:26px; padding:26px 32px;
+}
+.shop-kicker {display:inline-block;background:#FFF0F6;color:#9D174D!important;
+    border:1px solid #F9A8D4;padding:5px 14px;border-radius:999px;font-size:12px;font-weight:800;}
+.shop-name {font-size:clamp(1.7rem,4vw,2.6rem);font-weight:900;color:#6B1D3B!important;margin:10px 0 6px;line-height:1.2;}
+.shop-tagline {font-size:1.1rem;font-weight:800;color:#0F766E!important;margin-bottom:10px;}
+.shop-desc {font-size:1rem;color:#4A2530!important;line-height:1.55;margin-bottom:14px;}
+.badge-chip {background:#FFF0F6;color:#9D174D!important;border:1px solid #FBCFE8;
+    padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;display:inline-block;margin:3px;}
+.promo-strip {background:linear-gradient(90deg,#E6F7F1,#FFF3D9,#FFEAF1);
+    border:1.5px solid #99F6E4;color:#0F766E!important;border-radius:16px;
+    padding:11px 16px;text-align:center;font-weight:800;margin:12px 0 18px;}
+.menu-card {background:#fff;border:1.5px solid #F5C7D8;border-radius:20px;padding:12px;
+    display:flex;flex-direction:column;height:395px;margin-bottom:6px;}
+.menu-img {width:100%;height:165px;object-fit:cover;border-radius:14px;flex-shrink:0;}
+.menu-meta {display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;font-weight:700;min-height:22px;}
+.menu-name {font-size:15.5px;font-weight:800;color:#6B1D3B!important;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.menu-desc {font-size:12.5px;color:#7D4E5D!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:34px;margin-top:3px;}
+.menu-price {margin-top:auto;font-size:17px;font-weight:900;color:#0F766E!important;padding-top:6px;}
+.receipt-wrap {max-width:460px;margin:16px auto 24px;background:#FFF9F5;border:2px solid #FDBA74;border-radius:28px;padding:16px;}
+.receipt-head {background:linear-gradient(90deg,#F97316,#DB2777);border-radius:18px;padding:14px 16px;margin-bottom:12px;color:#fff!important;}
+.receipt-head * {color:#fff!important;}
+.receipt-head h3 {margin:5px 0;font-size:20px;}
+.receipt-box {background:#fff;border:1px solid #FED7AA;border-radius:16px;padding:12px 14px;margin-bottom:10px;font-size:13px;}
+.receipt-box > div {margin:4px 0;}
+.receipt-item {display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed #F3E8E2;}
+.receipt-item:last-child {border-bottom:0;}
+.receipt-item img {width:54px;height:54px;object-fit:cover;border-radius:10px;}
+.receipt-item-info {flex:1;min-width:0;display:flex;flex-direction:column;}
+.receipt-item-info small {color:#7D4E5D!important;}
+.receipt-item strong {color:#0F766E!important;white-space:nowrap;}
+.totals > div {display:flex;justify-content:space-between;gap:10px;}
+.totals hr {border:0;border-top:1px dashed #FED7AA;margin:9px 0;}
+.grand-total {font-size:16px;font-weight:900;color:#9D174D!important;}
+.footer-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;
+    background:#FFF0F6;border:1.5px solid #F5C7D8;border-radius:22px;padding:24px;margin-top:24px;}
+
+[data-testid="stHeader"] {background:#FFF3F7!important}
+.menu-card {height:300px; min-height:300px}
+.menu-name {white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; min-height:38px; line-height:1.2}
+.menu-meta {gap:3px;}
+[data-testid="stAlert"] p {color:#4A2530!important}
+[data-testid="stTabs"] button {color:#6B1D3B!important}
+[data-testid="stForm"] {background:#FFFDFB; border:1px solid #F5C7D8; border-radius:20px}
+.st-key-android_chat {height:0!important; min-height:0!important; overflow:visible!important; margin:0!important; z-index:99999!important}
+@media(max-width:650px){.hero-full-banner{min-height:320px;padding:22px 12px}.hero-glass{padding:20px 16px}.menu-card{height:290px;min-height:290px}.menu-img{height:145px}.menu-meta{flex-wrap:wrap}.menu-name{font-size:15px}}
+
+/* Giữ chữ trắng tương phản trên nút xanh mint, kể cả theme Streamlit sáng. */
+div.stButton > button[kind="primary"] p, div.stButton > button[kind="primary"] span,
+[data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-primary"] span {color:#fff!important;-webkit-text-fill-color:#fff!important;}
