@@ -1,418 +1,621 @@
 import os
 import re
 import html
-import io
-import json
-import hashlib
-import uuid
-from pathlib import Path
-from datetime import date, timedelta
+from datetime import datetime
 
 import streamlit as st
-import pandas as pd
-from supabase import create_client
+
 try:
     from google import genai
     from google.genai import types
+    GENAI_AVAILABLE = True
 except ImportError:
-    genai=types=None
+    genai = None
+    types = None
+    GENAI_AVAILABLE = False
 
-from core import (CATEGORIES, PRODUCTS as SEED_PRODUCTS, PROMO_CODES, ROLE_NAMES,
-                  STATUS_NAMES, TRANSITIONS, now_local, local_time, format_vnd,
-                  size_labels, normalize, normalize_product, valid_image, add_item,
-                  calculate, reconcile_cart, parse_add, valid_phone)
-from chat_widget import render_chat
+try:
+    from supabase import create_client, Client
+    SUPABASE_AVAILABLE = True
+except ImportError:
+    create_client = None
+    Client = None
+    SUPABASE_AVAILABLE = False
 
-ROOT=Path(__file__).parent
-GEMINI_MODEL='gemini-3.5-flash-lite'
-st.set_page_config(page_title='Cây Cà-Lem Của 2 Anh Zai',page_icon='🍦',layout='wide',initial_sidebar_state='collapsed')
-st.html('<style>'+ (ROOT/'style.css').read_text()+'</style>')
-S=st.session_state
 
-def setting(key,default=''):
-    if os.getenv(key): return os.environ[key].strip()
-    try: return str(st.secrets.get(key,default)).strip()
-    except Exception: return default
+# =========================================================
+# CẤU HÌNH
+# =========================================================
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 
-def escape(v): return html.escape(str(v or ''),quote=True)
-def stamp(): return now_local().strftime('%H:%M')
-def initial_chat(): return [{'role':'assistant','content':'Chào bạn! Mình là trợ lý AI của Cây Cà-Lem Của 2 Anh Zai 🍦. Bạn muốn tìm vị kem nào hôm nay?','time':stamp()}]
-for key,value in {'cart':[], 'promo_code':'','active_category':'Tất cả','latest_receipt':None,'chat_messages':initial_chat(),'chat_pending':None,'checkout_request':None,'page':'Cửa hàng','flash':None,'reset_promo':False}.items():
-    S.setdefault(key,value)
+st.set_page_config(
+    page_title="Cây Cà-Lem Của 2 Anh Zai",
+    page_icon="🍦",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
-def clear_private():
-    for key in ('customer_name','ship_address','receiver_phone','promo_input','dining_mode','login_password','signup_password','signup_name','signup_email','login_email','receipt_select'):
-        S.pop(key,None)
-    S.update(cart=[],promo_code='',latest_receipt=None,chat_messages=initial_chat(),chat_pending=None,checkout_request=None,page='Cửa hàng')
+CATEGORIES = [
+    "Tất cả", "Kem Gelato Ý", "Kem Trái Cây",
+    "Kem Ly Đặc Biệt", "Bánh Kem Lạnh", "Topping",
+]
 
-def toast_next(text): S.flash=text; st.rerun()
-if S.reset_promo:
-    S.pop('promo_input',None); S.reset_promo=False
-if S.flash:
-    st.toast(S.flash); S.flash=None
+PRODUCTS = [
+    {"id": 1, "name": "Kem Dâu Tây Đà Lạt", "category": "Kem Trái Cây", "desc": "Dâu tây tươi Đà Lạt, chua ngọt dịu nhẹ.", "price1": 35000, "price2": 59000, "rating": 4.9, "reviews": "2.1k", "image": "https://images.unsplash.com/photo-1557142046-c704a3adf364?auto=format&fit=crop&w=600&q=80", "badge": "Best Seller"},
+    {"id": 2, "name": "Gelato Matcha Nhật Bản", "category": "Kem Gelato Ý", "desc": "Matcha Uji mịn béo, hậu vị thanh mát.", "price1": 38000, "price2": 65000, "rating": 4.8, "reviews": "1.5k", "image": "https://images.unsplash.com/photo-1515823662972-da6a2e4d3002?auto=format&fit=crop&w=600&q=80", "badge": "Yêu thích"},
+    {"id": 3, "name": "Kem Bơ Sầu Riêng Đặc Biệt", "category": "Kem Ly Đặc Biệt", "desc": "Bơ Đắk Lắk sánh mịn quyện sầu riêng Ri6.", "price1": 45000, "price2": 75000, "rating": 5.0, "reviews": "3.4k", "image": "https://images.unsplash.com/photo-1570197788417-0e82375c9371?auto=format&fit=crop&w=600&q=80", "badge": "Signature"},
+    {"id": 4, "name": "Chocolate Bỉ Phô Mai", "category": "Kem Gelato Ý", "desc": "Cacao Bỉ 70% đắng nhẹ cùng phô mai béo.", "price1": 39000, "price2": 67000, "rating": 4.9, "reviews": "1.8k", "image": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=600&q=80", "badge": "Hot"},
+    {"id": 5, "name": "Kem Xoài Cát Hòa Lộc", "category": "Kem Trái Cây", "desc": "Xoài chín cây xay nhuyễn, mát lạnh sảng khoái.", "price1": 36000, "price2": 62000, "rating": 4.8, "reviews": "980", "image": "https://images.unsplash.com/photo-1501443762994-82bd5dace89a?auto=format&fit=crop&w=600&q=80", "badge": "Mới"},
+    {"id": 6, "name": "Kem Sữa Chua Việt Quất", "category": "Kem Ly Đặc Biệt", "desc": "Sữa chua lên men kết hợp sốt việt quất chua thanh.", "price1": 37000, "price2": 64000, "rating": 4.9, "reviews": "1.2k", "image": "https://images.unsplash.com/photo-1488900128323-21503983a07e?auto=format&fit=crop&w=600&q=80", "badge": ""},
+    {"id": 7, "name": "Bánh Kem Lạnh Tiramisu", "category": "Bánh Kem Lạnh", "desc": "Kem mascarpone mát lạnh, hương espresso dịu.", "price1": 49000, "price2": 89000, "rating": 4.9, "reviews": "850", "image": "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=600&q=80", "badge": "Hot"},
+    {"id": 8, "name": "Combo Topping Trái Cây", "category": "Topping", "desc": "Dâu tươi, việt quất, hạnh nhân rang mật ong.", "price1": 25000, "price2": 42000, "rating": 4.7, "reviews": "620", "image": "https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?auto=format&fit=crop&w=600&q=80", "badge": ""},
+]
 
-# Một Supabase client riêng cho từng phiên; không dùng cache_resource chung giữa khách.
-url,anon=setting('SUPABASE_URL'),setting('SUPABASE_ANON_KEY')
-sb=None
-if url and anon:
+PROMO_CODES = {"2ANHZAI": 0.15, "KEM29K": 0.15}
+GALAXY_CHIPS = [
+    "Gợi ý vị kem ít ngọt",
+    "Món nào hợp giờ vàng 29K?",
+    "Thêm 1 Kem Dâu Tây Đà Lạt",
+    "Cách áp mã giảm 15%",
+]
+
+
+# =========================================================
+# TIỆN ÍCH & SECRETS
+# =========================================================
+def get_secret(name: str, default: str = "") -> str:
+    val = os.getenv(name, "").strip()
+    if val:
+        return val
     try:
-        if 'sb_client' not in S: S.sb_client=create_client(url,anon)
-        sb=S.sb_client
-    except Exception: st.error('Không khởi tạo được Supabase. Kiểm tra URL và publishable/anon key.')
-
-user=None; role='guest'; profile_name=''
-if sb:
-    try:
-        sess=sb.auth.get_session()
-        if sess:
-            user=sb.auth.get_user().user
-            if user:
-                row=sb.table('profiles').select('role,full_name').eq('id',user.id).single().execute().data
-                role=row.get('role','customer'); profile_name=row.get('full_name','')
-                if role not in ('customer','staff','owner'): role='customer'
+        return str(st.secrets.get(name, default)).strip()
     except Exception:
-        # Fail closed: role chưa xác minh tuyệt đối không được vào trang quản trị.
-        user=None; role='guest'
-        st.warning('Phiên đăng nhập hoặc kết nối hồ sơ chưa sẵn sàng. Thử đăng nhập lại hoặc kiểm tra schema.')
+        return default
 
-# Không giữ hóa đơn quản trị nếu tài khoản/role đã thay đổi.
-identity=(str(user.id) if user else None,role)
-if S.get('last_identity')!=identity:
-    S.latest_receipt=None
-    if S.get('last_identity', (None, 'guest'))[0] and S.get('last_identity')[0]!=identity[0]:
-        clear_private()
-    S.last_identity=identity
 
-st.html((ROOT/'banner.html').read_text())
-nav1,nav2=st.columns([3,1.25],vertical_alignment='center')
-with nav1:
-    if user:
-        st.markdown(f'**👤 {escape(profile_name or "Tài khoản")} · {ROLE_NAMES[role]}**')
-    else: st.caption('Xem menu tự do · Đăng nhập để đặt hàng và lưu hóa đơn')
-with nav2:
-    with st.popover('👤 Tài khoản' if user else '🔐 Đăng nhập / Đăng ký',use_container_width=True):
-        if not sb:
-            st.info('Chưa cấu hình Supabase. Hiện tại chỉ có thể xem menu mẫu.')
-        elif user:
-            st.write(ROLE_NAMES[role]); st.caption(str(user.email or ''))
-            if st.button('Đăng xuất',key='logout',use_container_width=True):
-                try: sb.auth.sign_out()
-                except Exception: pass
-                S.pop('sb_client',None); clear_private(); toast_next('Đã đăng xuất.')
-        else:
-            login,signup=st.tabs(['Đăng nhập','Đăng ký'])
-            with login:
-                with st.form('login_form'):
-                    email=st.text_input('Email',key='login_email'); password=st.text_input('Mật khẩu',type='password',key='login_password')
-                    if st.form_submit_button('Đăng nhập',type='primary',use_container_width=True):
-                        try:
-                            result=sb.auth.sign_in_with_password({'email':email.strip(),'password':password})
-                            if not result.session: raise RuntimeError('no session')
-                            S.chat_messages=initial_chat(); S.chat_pending=None; S.latest_receipt=None; S.checkout_request=None
-                            toast_next('Đăng nhập thành công.')
-                        except Exception: st.error('Không đăng nhập được. Kiểm tra email, mật khẩu và xác nhận email.')
-            with signup:
-                with st.form('signup_form'):
-                    name=st.text_input('Họ tên',max_chars=150,key='signup_name'); email=st.text_input('Email',key='signup_email'); password=st.text_input('Mật khẩu (ít nhất 8 ký tự)',type='password',key='signup_password')
-                    if st.form_submit_button('Tạo tài khoản khách',use_container_width=True):
-                        if not name.strip() or len(password)<8 or '@' not in email: st.warning('Nhập họ tên, email và mật khẩu ít nhất 8 ký tự.')
-                        else:
-                            try:
-                                result=sb.auth.sign_up({'email':email.strip(),'password':password,'options':{'data':{'full_name':name.strip()}}})
-                                if result.session: toast_next('Tạo tài khoản thành công.')
-                                else: st.success('Đã gửi yêu cầu đăng ký. Xác nhận email nếu Supabase yêu cầu, rồi đăng nhập.')
-                            except Exception: st.error('Không tạo được tài khoản. Kiểm tra email, mật khẩu hoặc cấu hình Auth.')
+def format_vnd(amount):
+    return f"{int(amount):,}đ".replace(",", ".")
 
-if role in ('staff','owner'):
-    choices=['Cửa hàng','Quản lý đơn']+(['Sản phẩm','Nhân viên','Doanh thu'] if role=='owner' else [])
-    if S.page not in choices: S.page='Cửa hàng'
-    st.segmented_control('Khu vực làm việc',choices,key='page',selection_mode='single',label_visibility='collapsed')
-else: S.page='Cửa hàng'
-page=S.page or 'Cửa hàng'
 
-# Menu thật luôn lấy từ DB; không hiển thị lại món đã ẩn khi DB trả danh sách rỗng.
-products=SEED_PRODUCTS if not sb else []
-menu_ready=False
-if sb:
+def size_labels(category):
+    if category == "Topping":
+        return "Phần nhỏ", "Phần lớn"
+    if category == "Bánh Kem Lạnh":
+        return "1 lát", "2 lát"
+    return "1 viên", "2 viên"
+
+
+def gen_order_code():
+    return f"ZAI-{datetime.now().strftime('%m%d-%H%M%S')}-{os.urandom(2).hex().upper()}"
+
+
+@st.cache_resource
+def get_supabase_client():
+    if not SUPABASE_AVAILABLE:
+        return None
+    url = get_secret("SUPABASE_URL")
+    key = get_secret("SUPABASE_ANON_KEY")
+    if not url or not key:
+        return None
+    return create_client(url, key)
+
+
+def save_order_to_supabase(order: dict) -> tuple[bool, str]:
+    sb = get_supabase_client()
+    if sb is None:
+        return False, "Chưa cấu hình SUPABASE_URL / SUPABASE_ANON_KEY (đơn vẫn lưu tạm trên phiên)."
+
     try:
-        products=[normalize_product(p) for p in sb.table('products').select('*').eq('is_active',True).order('id').execute().data]
-        menu_ready=True
-    except Exception: st.warning('Không tải được menu Supabase. Kiểm tra schema.sql và kết nối; đang khóa đặt hàng.')
-else: st.caption('Chế độ xem thử · Chưa kết nối cơ sở dữ liệu, không tạo đơn thật.')
-if menu_ready:
-    refreshed=reconcile_cart(S.cart,products)
-    if refreshed!=S.cart:
-        S.cart=refreshed; st.warning('Giỏ đã cập nhật theo giá/món hiện có của quán. Vui lòng kiểm tra lại.')
+        promo_val = order.get("promo") or None
+        order_payload = {
+            "order_code": order["code"],
+            "customer_name": order["customer"],
+            "dining_mode": order["mode"],
+            "address": order["address"],
+            "phone": order["phone"],
+            "subtotal": int(order["subtotal"]),
+            "promo_code": promo_val,
+            "discount": int(order["discount"]),
+            "total": int(order["total"]),
+            "status": "pending",
+        }
+        res = sb.table("orders").insert(order_payload).execute()
+        if not res.data:
+            return False, "Không nhận được phản hồi khi tạo đơn trên Supabase."
 
-# Truy vấn đơn + chi tiết qua RLS, dùng cùng dữ liệu cho lịch sử và hóa đơn.
-def load_orders(own=False,limit=50,status=None):
-    q=sb.table('orders').select('*,order_items(*)').order('created_at',desc=True)
-    if own: q=q.eq('user_id',user.id)
-    if status: q=q.eq('status',status)
-    return q.limit(limit).execute().data
+        order_id = res.data[0]["id"]
+        items_payload = [
+            {
+                "order_id": order_id,
+                "product_id": item.get("id"),
+                "product_name": item["name"],
+                "size_label": item["size"],
+                "unit_price": int(item["price"]),
+                "qty": int(item["qty"]),
+                "image_url": item.get("image", ""),
+            }
+            for item in order.get("items", [])
+        ]
+        if items_payload:
+            sb.table("order_items").insert(items_payload).execute()
+        return True, "Đã lưu đơn lên Supabase."
+    except Exception as e:
+        return False, f"Lỗi lưu Supabase: {str(e)[:220]}"
 
-def receipt_data(order):
-    return {'code':order['order_code'],'time':local_time(order.get('created_at')),'customer':order['customer_name'],'mode':order['fulfillment_mode'],'address':order.get('address') or 'Tại quán','phone':order.get('phone') or '', 'promo':order.get('promo_code') or '', 'status':order['status'],'subtotal':order['subtotal'],'discount':order['discount'],'shipping_fee':order.get('shipping_fee',0),'total':order['total'],'items':[{'name':x['product_name'],'size':x['size_label'],'price':x['unit_price'],'qty':x['quantity'],'image':x.get('image_url','')} for x in order.get('order_items',[])]}
+
+def fetch_owner_orders_from_supabase(limit: int = 30) -> tuple[list[dict], str]:
+    sb = get_supabase_client()
+    if sb is None:
+        return [], "Chưa kết nối Supabase."
+
+    try:
+        orders_res = (
+            sb.table("orders")
+            .select("*, order_items(*)")
+            .order("ordered_at", desc=True)
+            .limit(limit)
+            .execute()
+        )
+        rows = orders_res.data or []
+        formatted = []
+        for r in rows:
+            raw_items = r.get("order_items") or []
+            items = [
+                {
+                    "id": it.get("product_id"),
+                    "name": it.get("product_name", "Sản phẩm"),
+                    "size": it.get("size_label", ""),
+                    "price": int(it.get("unit_price", 0)),
+                    "qty": int(it.get("qty", 1)),
+                    "image": it.get("image_url", ""),
+                }
+                for it in raw_items
+            ]
+            ordered_at = str(r.get("ordered_at", ""))[:16].replace("T", " ")
+            formatted.append({
+                "code": r.get("order_code", ""),
+                "customer": r.get("customer_name", "Khách lẻ"),
+                "mode": r.get("dining_mode", ""),
+                "address": r.get("address", ""),
+                "phone": r.get("phone", ""),
+                "items": items,
+                "subtotal": int(r.get("subtotal", 0)),
+                "promo": r.get("promo_code") or "",
+                "discount": int(r.get("discount", 0)),
+                "total": int(r.get("total", 0)),
+                "status": r.get("status", "pending"),
+                "time": ordered_at,
+            })
+        return formatted, ""
+    except Exception as e:
+        return [], f"Lỗi tải lịch sử đơn: {str(e)[:220]}"
+
+
+def save_chat_message_supabase(session_id: str, role: str, content: str):
+    sb = get_supabase_client()
+    if sb is None:
+        return
+    try:
+        sb.table("chat_messages").insert({
+            "session_id": session_id,
+            "role": role,
+            "content": content,
+        }).execute()
+    except Exception:
+        pass
+
+
+def add_to_cart(product, size_choice, price):
+    for item in st.session_state.cart:
+        if item["id"] == product["id"] and item["size"] == size_choice:
+            item["qty"] += 1
+            return
+    st.session_state.cart.append({
+        "id": product["id"], "name": product["name"], "size": size_choice,
+        "price": int(price), "qty": 1, "image": product["image"],
+    })
+
+
+def build_store_context():
+    menu = "\n".join(
+        f"- {p['name']} ({p['category']}): {format_vnd(p['price1'])} / {format_vnd(p['price2'])}"
+        for p in PRODUCTS
+    )
+    cart = "\n".join(f"- {c['name']} ({c['size']}) x{c['qty']}" for c in st.session_state.cart) or "- Trống"
+    return f"""
+Bạn là Galaxy AI của quán Cây Cà-Lem Của 2 Anh Zai. Trả lời ngắn gọn, tự nhiên, tiếng Việt.
+Chỉ tư vấn dựa trên menu và thông tin dưới đây. Mã giảm 15%: 2ANHZAI, KEM29K. Giờ vàng 29K: 14:00–17:00.
+MENU:
+{menu}
+GIỎ HÀNG:
+{cart}
+""".strip()
+
+
+def ask_gemini(prompt: str, api_key: str) -> str:
+    if not GENAI_AVAILABLE:
+        raise RuntimeError("Chưa cài google-genai.")
+    client = genai.Client(api_key=api_key)
+    contents = [
+        types.Content(
+            role="user" if m["role"] == "user" else "model",
+            parts=[types.Part.from_text(text=m["content"])],
+        )
+        for m in st.session_state.chat_messages[-8:]
+    ]
+    contents.append(types.Content(role="user", parts=[types.Part.from_text(text=prompt)]))
+    res = client.models.generate_content(
+        model=GEMINI_MODEL,
+        contents=contents,
+        config=types.GenerateContentConfig(
+            system_instruction=build_store_context(),
+            temperature=0.7,
+            max_output_tokens=700,
+        ),
+    )
+    return res.text or "Mình chưa tạo được câu trả lời."
+
+
+def try_auto_add(user_text: str):
+    lower = user_text.lower()
+    if not any(w in lower for w in ["thêm", "đặt", "cho mình", "lấy"]):
+        return None
+    for product in PRODUCTS:
+        name = product["name"].lower()
+        keywords = [w for w in name.split() if len(w) > 3]
+        if name in lower or any(w in lower for w in keywords):
+            is_large = bool(re.search(r"\b(2\s*(viên|lát)|phần\s*lớn|size\s*lớn)\b", lower))
+            small_label, large_label = size_labels(product["category"])
+            chosen = large_label if is_large else small_label
+            price = product["price2"] if is_large else product["price1"]
+            add_to_cart(product, chosen, price)
+            return f"Đã thêm **{product['name']}** ({chosen}) vào giỏ hàng."
+    return None
+
 
 def render_receipt(order):
-    rows=[]
-    for item in order['items']:
-        image=valid_image(item['image']); img=f'<img src="{escape(image)}" alt="" loading="lazy">' if image else '<span aria-hidden="true">🍦</span>'
-        rows.append(f'<div class="receipt-item">{img}<div class="receipt-item-info"><b>{escape(item["name"])}</b><small>{escape(item["size"])} · x{item["qty"]}</small><small>Đơn giá: {format_vnd(item["price"])}</small></div><strong>{format_vnd(item["qty"]*item["price"])}</strong></div>')
-    st.html(f'''<div class="receipt-wrap"><div class="receipt-head"><div>🧾 HÓA ĐƠN ĐIỆN TỬ · 2 ANH ZAI EXPRESS</div><h3>{escape(STATUS_NAMES.get(order['status'],order['status']))}</h3><small>Mã đơn: <b>{escape(order['code'])}</b> · {escape(order['time'])}</small></div><div class="receipt-box"><div><b>Khách hàng:</b> {escape(order['customer'])}</div><div><b>Hình thức:</b> {escape(order['mode'])}</div><div><b>Địa chỉ:</b> {escape(order['address'])}</div><div><b>Số điện thoại:</b> {escape(order['phone'] or 'Không có')}</div></div><div class="receipt-box"><b>Sản phẩm đã đặt</b>{''.join(rows)}</div><div class="receipt-box totals"><div><span>Tạm tính</span><b>{format_vnd(order['subtotal'])}</b></div><div><span>Giảm giá ({escape(order['promo'] or 'Không')})</span><b>-{format_vnd(order['discount'])}</b></div><div><span>Phí giao hàng</span><b>{format_vnd(order['shipping_fee'])}</b></div><hr><div class="grand-total"><span>Tổng thanh toán</span><b>{format_vnd(order['total'])}</b></div></div></div>''')
+    rows = []
+    for item in order.get("items", []):
+        qty = max(1, int(item.get("qty", 1)))
+        unit_price = int(item.get("price", 0))
+        rows.append(
+            '<div class="receipt-item">'
+            f'<img src="{html.escape(str(item.get("image", "")), quote=True)}" loading="lazy">'
+            '<div class="receipt-item-info">'
+            f'<b>{html.escape(str(item.get("name", "Sản phẩm")))}</b>'
+            f'<small>Quy cách: {html.escape(str(item.get("size", "")))} · x{qty}</small>'
+            f'<small>Đơn giá: {format_vnd(unit_price)}</small>'
+            '</div>'
+            f'<strong>{format_vnd(unit_price * qty)}</strong>'
+            '</div>'
+        )
+    receipt_html = (
+        '<div class="receipt-wrap"><div class="receipt-head">'
+        '<div>🧾 HÓA ĐƠN ĐIỆN TỬ · 2 ANH ZAI EXPRESS</div>'
+        '<h3>Đặt hàng thành công!</h3>'
+        f'<small>Mã đơn: <b>{html.escape(str(order.get("code", "")))}</b> · {html.escape(str(order.get("time", "")))}</small>'
+        '</div><div class="receipt-box">'
+        f'<div><b>Khách hàng:</b> {html.escape(str(order.get("customer", "Khách lẻ")))}</div>'
+        f'<div><b>Hình thức:</b> {html.escape(str(order.get("mode", "")))}</div>'
+        f'<div><b>Địa chỉ:</b> {html.escape(str(order.get("address", "")))}</div>'
+        f'<div><b>SĐT:</b> {html.escape(str(order.get("phone", "") or "Không có"))}</div>'
+        '</div><div class="receipt-box"><b>Sản phẩm đã đặt</b>'
+        f'{"".join(rows)}</div><div class="receipt-box totals">'
+        f'<div><span>Tạm tính</span><b>{format_vnd(order.get("subtotal", 0))}</b></div>'
+        f'<div><span>Giảm giá ({html.escape(str(order.get("promo") or "Không"))})</span><b>-{format_vnd(order.get("discount", 0))}</b></div>'
+        '<hr>'
+        f'<div class="grand-total"><span>Tổng thanh toán</span><b>{format_vnd(order.get("total", 0))}</b></div>'
+        '</div></div>'
+    )
+    st.html(receipt_html)
 
-def show_selected_receipt():
-    if user and S.latest_receipt:
-        render_receipt(S.latest_receipt)
-        if st.button('Đóng hóa đơn',key='close_receipt'): S.latest_receipt=None; st.rerun()
 
-# CỬA HÀNG: giữ nguyên bố cục banner, tìm kiếm, hai popover, danh mục, 4 cột menu.
-if page=='Cửa hàng':
-    cart_count=sum(x['qty'] for x in S.cart)
-    search_col,cart_col,orders_col=st.columns([3,1.15,1],vertical_alignment='center')
-    with search_col: search=st.text_input('Tìm kem',placeholder='Tìm vị kem... (Dâu, Matcha, Sầu riêng)',label_visibility='collapsed',key='product_search')
-    with cart_col: cart_pop=st.popover(f'🛒 Giỏ hàng ({cart_count})',use_container_width=True)
-    with orders_col: orders_pop=st.popover('📦 Đơn của tôi',use_container_width=True)
-    with cart_pop:
-        st.markdown('#### Giỏ hàng & Đặt món')
-        if not user: st.info('Đăng nhập ở mục Tài khoản để lưu đơn hàng.')
-        customer=st.text_input('Tên khách',value=profile_name,placeholder='VD: Minh Anh',key='customer_name',max_chars=150)
-        mode=st.radio('Hình thức',['Ăn tại đây','Mang đi ship'],horizontal=True,key='dining_mode')
-        address=phone=''
-        if mode=='Mang đi ship':
-            address=st.text_area('Địa chỉ nhận hàng *',height=85,key='ship_address',max_chars=500)
-            phone=st.text_input('Số điện thoại nhận hàng *',key='receiver_phone',max_chars=25)
-            st.caption('Phí giao đá khô 15.000đ · Miễn phí từ 100.000đ tiền món.')
-        if not S.cart: st.info('Giỏ hàng đang trống.')
-        for i,item in enumerate(list(S.cart)):
-            a,b,c,d=st.columns([3.4,.8,.7,.8],vertical_alignment='center')
-            a.write(f"**{item['name']}** ({item['size']})"); a.caption(format_vnd(item['qty']*item['price']))
-            if b.button('−',key=f"minus_{item['id']}_{item['size']}"):
-                if item['qty']>1: S.cart[i]['qty']-=1
-                else: S.cart.pop(i)
-                st.rerun()
-            c.write(str(item['qty']))
-            if d.button('+',key=f"plus_{item['id']}_{item['size']}",disabled=item['qty']>=99): S.cart[i]['qty']+=1; st.rerun()
-        promo_input=st.text_input('Mã giảm giá',value=S.promo_code,placeholder='2ANHZAI / KEM29K',key='promo_input').strip().upper()
-        if st.button('Áp mã',key='apply_promo',use_container_width=True):
-            S.promo_code=promo_input if promo_input in PROMO_CODES else ''
-            if S.promo_code: st.success('Đã áp dụng giảm 15%.')
-            else: st.warning('Mã không hợp lệ hoặc đã bỏ mã.')
-        if S.promo_code: st.caption(f'Mã đang áp dụng: {S.promo_code}')
-        subtotal,discount,shipping,total=calculate(S.cart,S.promo_code,mode)
-        st.write(f'Tạm tính: **{format_vnd(subtotal)}**'); st.write(f'Giảm giá: **-{format_vnd(discount)}**')
-        if mode=='Mang đi ship': st.write(f'Phí giao hàng: **{format_vnd(shipping)}**')
-        st.markdown(f'### Tổng thanh toán: {format_vnd(total)}')
-        if st.button('Xác nhận đặt hàng',type='primary',use_container_width=True,disabled=not(user and S.cart and menu_ready)):
-            if not customer.strip(): st.warning('Vui lòng nhập tên khách.')
-            elif mode=='Mang đi ship' and (not address.strip() or not valid_phone(phone)): st.warning('Vui lòng nhập địa chỉ và số điện thoại hợp lệ.')
+# =========================================================
+# SESSION STATE
+# =========================================================
+defaults = {
+    "session_id": os.urandom(6).hex(),
+    "active_category": "Tất cả",
+    "cart": [],
+    "promo_code": "",
+    "latest_receipt": None,
+    "chat_open": False,
+    "owner_authed": False,
+    "owner_orders": [],
+    "owner_error": "",
+    "chat_messages": [{
+        "role": "assistant",
+        "content": "Xin chào! Mình là **Galaxy AI** của Cây Cà-Lem Của 2 Anh Zai 🍦. Chọn gợi ý bên dưới hoặc hỏi mình nhé.",
+    }],
+}
+for k, v in defaults.items():
+    if k not in st.session_state:
+        st.session_state[k] = v
+
+
+# =========================================================
+# CSS (SAMSUNG GALAXY AI STYLE)
+# =========================================================
+st.markdown("""
+<style>
+[data-testid="stSidebar"], [data-testid="collapsedControl"] {display:none !important;}
+.stApp, [data-testid="stHeader"] {
+    background: linear-gradient(180deg,#FFF3F7 0%,#FFFBF4 52%,#ECF9F3 100%) !important;
+}
+.stApp {color:#4A2530 !important;}
+.hero-full-banner {
+    width:100%; min-height:340px; border-radius:30px; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    padding:36px 20px; margin-bottom:16px; border:2px solid #F6BBD0;
+    background-image:linear-gradient(180deg,rgba(255,241,246,.72),rgba(232,250,242,.72)),
+    url("https://images.unsplash.com/photo-1501443762994-82bd5dace89a?auto=format&fit=crop&w=1600&q=85");
+    background-size:cover; background-position:center;
+}
+.hero-glass {
+    max-width:780px; background:rgba(255,253,250,.82); backdrop-filter:blur(12px);
+    border:2px solid #fff; border-radius:26px; padding:24px 30px;
+}
+.shop-name {font-size:clamp(1.7rem,4vw,2.5rem);font-weight:900;color:#6B1D3B!important;margin:6px 0;}
+.promo-strip {background:linear-gradient(90deg,#E6F7F1,#FFF3D9,#FFEAF1);border:1.5px solid #99F6E4;color:#0F766E!important;border-radius:16px;padding:10px 14px;text-align:center;font-weight:800;margin:12px 0 16px;}
+.menu-card {background:#fff;border:1.5px solid #F5C7D8;border-radius:20px;padding:12px;display:flex;flex-direction:column;height:390px;margin-bottom:6px;}
+.menu-img {width:100%;height:165px;object-fit:cover;border-radius:14px;}
+.menu-meta {display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-weight:700;}
+.menu-name {font-size:15.5px;font-weight:800;color:#6B1D3B!important;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.menu-desc {font-size:12.5px;color:#7D4E5D!important;min-height:34px;margin-top:3px;}
+.menu-price {margin-top:auto;font-size:17px;font-weight:900;color:#0F766E!important;}
+.galaxy-chat {
+    background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(244,240,255,.94));
+    backdrop-filter: blur(18px);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    box-shadow: 0 14px 36px rgba(109,40,217,.16), 0 0 0 2px #D8B4FE;
+    border-radius: 28px; padding: 18px 20px; margin: 14px 0 18px;
+}
+.galaxy-badge {
+    display:inline-flex; align-items:center; gap:6px;
+    background: linear-gradient(90deg,#6D28D9,#DB2777,#0D9488);
+    color:#fff!important; font-weight:800; font-size:12px;
+    padding:5px 12px; border-radius:999px;
+}
+.receipt-wrap {max-width:460px;margin:14px auto 22px;background:#FFF9F5;border:2px solid #FDBA74;border-radius:28px;padding:16px;}
+.receipt-head {background:linear-gradient(90deg,#F97316,#DB2777);border-radius:18px;padding:14px 16px;margin-bottom:12px;color:#fff!important;}
+.receipt-head * {color:#fff!important;}
+.receipt-box {background:#fff;border:1px solid #FED7AA;border-radius:16px;padding:12px 14px;margin-bottom:10px;font-size:13px;}
+.receipt-item {display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed #F3E8E2;}
+.receipt-item img {width:52px;height:52px;object-fit:cover;border-radius:10px;}
+.receipt-item-info {flex:1;display:flex;flex-direction:column;}
+.totals > div {display:flex;justify-content:space-between;}
+.grand-total {font-size:16px;font-weight:900;color:#9D174D!important;}
+.st-key-floating_ai_container {position:fixed!important;right:18px!important;bottom:20px!important;z-index:100000!important;display:flex!important;gap:10px!important;align-items:center!important;}
+.ai-float-label {background:#fff;border:1.5px solid #C084FC;border-radius:999px;padding:8px 13px;color:#6B21A8!important;font-weight:900;}
+.st-key-floating_ai_container div.stButton > button {width:64px!important;height:64px!important;border-radius:50%!important;background:linear-gradient(135deg,#6D28D9,#DB2777)!important;color:#fff!important;border:3px solid #fff!important;}
+</style>
+""", unsafe_allow_html=True)
+
+
+# =========================================================
+# BANNER & TOP BAR
+# =========================================================
+st.markdown("""
+<div class="hero-full-banner">
+  <div class="hero-glass">
+    <div class="shop-name">🍦 CÂY CÀ-LEM CỦA 2 ANH ZAI</div>
+    <div>Gelato trái cây tươi · Ít ngọt · Đóng gói đá khô 15 phút · Hotline: <b>1900 6789</b></div>
+  </div>
+</div>
+""", unsafe_allow_html=True)
+
+cart_count = sum(item["qty"] for item in st.session_state.cart)
+col_search, col_cart, col_owner = st.columns([3, 1.15, 1.15], vertical_alignment="center")
+with col_search:
+    search_q = st.text_input("Tìm kem", placeholder="Tìm vị kem... (Dâu, Matcha, Sầu riêng)", label_visibility="collapsed")
+with col_cart:
+    cart_pop = st.popover(f"🛒 Giỏ hàng ({cart_count})", use_container_width=True)
+with col_owner:
+    owner_pop = st.popover("🔐 Lịch sử (Chủ quán)", use_container_width=True)
+
+
+# =========================================================
+# GIỎ HÀNG & LƯU ĐƠN SUPABASE
+# =========================================================
+with cart_pop:
+    st.markdown("#### Giỏ hàng & Đặt món")
+    customer_name = st.text_input("Tên khách", placeholder="VD: Minh Anh")
+    dining_mode = st.radio("Hình thức", ["Ăn tại đây", "Mang đi ship"], horizontal=True)
+    ship_address = st.text_area("Địa chỉ nhận hàng *", height=75) if dining_mode == "Mang đi ship" else ""
+    receiver_phone = st.text_input("Số điện thoại *", placeholder="09xxxxxxxx") if dining_mode == "Mang đi ship" else ""
+
+    subtotal = 0
+    for idx, item in enumerate(list(st.session_state.cart)):
+        line_total = item["price"] * item["qty"]
+        subtotal += line_total
+        c1, c2, c3, c4 = st.columns([3.4, 0.7, 0.7, 0.7])
+        c1.write(f"**{item['name']}** ({item['size']})")
+        c1.caption(format_vnd(line_total))
+        if c2.button("−", key=f"m_{idx}"):
+            if item["qty"] > 1:
+                st.session_state.cart[idx]["qty"] -= 1
             else:
-                payload={'customer_name':customer.strip(),'fulfillment_mode':mode,'address':address.strip() or None,'phone':phone.strip() or None,'promo_code':S.promo_code or None,'items':[{'product_id':x['id'],'size_label':x['size'],'quantity':x['qty']} for x in S.cart]}
-                fingerprint=hashlib.sha256(json.dumps(payload,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
-                if not S.checkout_request or S.checkout_request[0]!=fingerprint: S.checkout_request=(fingerprint,str(uuid.uuid4()))
-                payload['request_id']=S.checkout_request[1]
-                try:
-                    result=sb.rpc('place_order',{'payload':payload}).execute().data
-                    oid=result['id']; o=sb.table('orders').select('*,order_items(*)').eq('id',oid).eq('user_id',user.id).single().execute().data
-                    S.latest_receipt=receipt_data(o); S.cart=[]; S.promo_code=''; S.checkout_request=None
-                    S.reset_promo=True; toast_next('Đơn đã được lưu · Chờ quán xác nhận.')
-                except Exception:
-                    st.error('Chưa xác nhận được kết quả. Kiểm tra kết nối và thử lại cùng giỏ hàng; hệ thống chống tạo trùng đơn.')
-    with orders_pop:
-        st.markdown('#### Đơn của tôi')
-        if not user: st.caption('Đăng nhập để xem lịch sử.')
+                st.session_state.cart.pop(idx)
+            st.rerun()
+        c3.write(str(item["qty"]))
+        if c4.button("+", key=f"p_{idx}"):
+            st.session_state.cart[idx]["qty"] += 1
+            st.rerun()
+
+    promo_input = st.text_input("Mã giảm giá", value=st.session_state.promo_code, placeholder="2ANHZAI / KEM29K").strip().upper()
+    if st.button("Áp mã", use_container_width=True):
+        st.session_state.promo_code = promo_input if promo_input in PROMO_CODES else ""
+        st.rerun()
+
+    rate = PROMO_CODES.get(st.session_state.promo_code, 0)
+    discount = int(round(subtotal * rate))
+    total = subtotal - discount
+    st.write(f"Tổng: **{format_vnd(total)}**")
+
+    if st.button("Xác nhận đặt hàng", type="primary", use_container_width=True, disabled=not st.session_state.cart):
+        if dining_mode == "Mang đi ship" and (not ship_address.strip() or not receiver_phone.strip()):
+            st.warning("Vui lòng nhập đầy đủ địa chỉ và số điện thoại.")
         else:
-            try:
-                mine=load_orders(own=True,limit=50)
-                if not mine: st.caption('Chưa có đơn hàng nào.')
-                for o in mine:
-                    st.write(f"**{o['order_code']}** · {format_vnd(o['total'])}")
-                    st.caption(f"{STATUS_NAMES.get(o['status'],o['status'])} · {local_time(o['created_at'])}")
-                    if st.button('Xem hóa đơn',key='receipt_'+o['id'],use_container_width=True): S.latest_receipt=receipt_data(o); st.rerun()
-            except Exception: st.error('Không tải được lịch sử đơn. Thử lại sau.')
-    show_selected_receipt()
-    st.html('<div class="promo-strip">🍦 ĐỒNG GIÁ 29K · 14:00 – 17:00 · Áp mã <b>2ANHZAI</b> giảm 15%</div>')
-    cols=st.columns(len(CATEGORIES))
-    for i,cat in enumerate(CATEGORIES):
-        if cols[i].button(cat,key=f'category_{i}',type='primary' if S.active_category==cat else 'secondary',use_container_width=True): S.active_category=cat;st.rerun()
-    query=normalize(search)
-    filtered=[p for p in products if (S.active_category=='Tất cả' or p['category']==S.active_category) and (not query or query in normalize(' '.join((p['name'],p['desc'],p['category']))))]
-    if not filtered: st.info('Không tìm thấy món phù hợp. Bạn thử từ khóa khác nhé.')
-    for start in range(0,len(filtered),4):
-        for col,p in zip(st.columns(4),filtered[start:start+4]):
-            with col:
-                img=valid_image(p['image']); image=f'<img class="menu-img" src="{escape(img)}" alt="{escape(p["name"])}" loading="lazy">' if img else '<div class="menu-img" style="background:#FFE4EE;display:grid;place-items:center;font-size:44px">🍦</div>'
-                badge=f'<span class="badge-chip">{escape(p["badge"])}</span>' if p['badge'] else '<span></span>'
-                rating=f'⭐ {p["rating"]:.1f} ({escape(p["reviews"])})' if p['rating'] else 'Chưa có đánh giá'
-                st.html(f'<div class="menu-card">{image}<div class="menu-meta">{badge}<span>{rating}</span></div><div class="menu-name">{escape(p["name"])}</div><div class="menu-desc">{escape(p["desc"])}</div><div class="menu-price">{format_vnd(p["price1"])} – {format_vnd(p["price2"])}</div></div>')
-                labels=size_labels(p['category']); chosen=st.radio('Quy cách',labels,horizontal=True,key=f"size_{p['id']}",label_visibility='collapsed'); price=p['price1'] if chosen==labels[0] else p['price2']
-                if st.button(f'Thêm · {format_vnd(price)}',key=f"add_product_{p['id']}",type='primary',use_container_width=True):
-                    if add_item(S.cart,p,chosen): toast_next(f"Đã thêm {p['name']} ({chosen})")
-                    else: st.warning('Giỏ đã đạt giới hạn số lượng.')
+            new_order = {
+                "code": gen_order_code(),
+                "customer": customer_name.strip() or "Khách lẻ",
+                "mode": dining_mode,
+                "address": ship_address.strip() if dining_mode == "Mang đi ship" else "Tại quán",
+                "phone": receiver_phone.strip(),
+                "items": [dict(i) for i in st.session_state.cart],
+                "subtotal": subtotal,
+                "promo": st.session_state.promo_code,
+                "discount": discount,
+                "total": total,
+                "time": datetime.now().strftime("%d/%m/%Y %H:%M"),
+            }
+            ok, msg = save_order_to_supabase(new_order)
+            st.session_state.latest_receipt = new_order
+            st.session_state.cart = []
+            st.session_state.promo_code = ""
+            st.toast(msg)
+            if st.session_state.owner_authed and ok:
+                st.session_state.owner_orders, _ = fetch_owner_orders_from_supabase()
+            st.rerun()
 
-# QUẢN TRỊ: role lấy từ profiles thực; thao tác nhạy cảm còn được kiểm tra trong RPC/RLS.
-elif page=='Quản lý đơn' and user and role in ('staff','owner'):
-    st.subheader('📦 Quản lý đơn hàng')
-    left,right=st.columns([3,1])
-    status_filter=left.selectbox('Lọc trạng thái',['all']+list(STATUS_NAMES),format_func=lambda k:'Tất cả' if k=='all' else STATUS_NAMES[k])
-    if right.button('↻ Làm mới',use_container_width=True): st.rerun()
-    try:
-        rows=load_orders(limit=100,status=None if status_filter=='all' else status_filter)
-        if not rows: st.info('Chưa có đơn phù hợp.')
-        for o in rows:
-            status=o['status']
-            with st.expander(f"{o['order_code']} · {STATUS_NAMES.get(status,status)} · {format_vnd(o['total'])}"):
-                st.caption(local_time(o['created_at'])); st.write(f"Khách: {o['customer_name']} · {o['fulfillment_mode']}")
-                if o['fulfillment_mode']=='Mang đi ship': st.write(f"Nhận hàng: {o.get('address','')} · {o.get('phone','')}")
-                for x in o.get('order_items',[]): st.write(f"{x['product_name']} · {x['size_label']} × {x['quantity']} · {format_vnd(x['line_total'])}")
-                transitions=TRANSITIONS.get(status,[])
-                if transitions:
-                    next_status=st.selectbox('Chuyển trạng thái',transitions,format_func=STATUS_NAMES.get,key='next_'+o['id'])
-                    if st.button('Lưu trạng thái',key='status_'+o['id'],type='primary'):
-                        try: sb.rpc('change_order_status',{'p_order_id':o['id'],'p_status':next_status}).execute(); toast_next('Đã cập nhật đơn hàng.')
-                        except Exception: st.error('Không cập nhật được. Có thể đơn vừa được xử lý; hãy làm mới.')
-                else: st.caption('Đây là trạng thái cuối của đơn.')
-                if st.button('Xem hóa đơn đầy đủ',key='staff_receipt_'+o['id']): S.latest_receipt=receipt_data(o); st.rerun()
-    except Exception: st.error('Không tải được danh sách đơn hàng.')
-    show_selected_receipt()
 
-elif page=='Sản phẩm' and user and role=='owner':
-    st.subheader('🍨 Quản lý menu')
-    try:
-        all_products=sb.table('products').select('*').order('id').execute().data
-        options={p['id']:p for p in all_products}
-        selected=st.selectbox('Sản phẩm',['new']+list(options),format_func=lambda i:'＋ Thêm món mới' if i=='new' else options[i]['name']+(' · Đang bán' if options[i]['is_active'] else ' · Đã ẩn'))
-        p=options.get(selected,{})
-        with st.form('product_edit_'+str(selected)):
-            name=st.text_input('Tên món',value=p.get('name',''),max_chars=100)
-            cats=CATEGORIES[1:]; category=st.selectbox('Danh mục',cats,index=cats.index(p.get('category')) if p.get('category') in cats else 0)
-            desc=st.text_area('Mô tả',value=p.get('description',''),max_chars=800)
-            a,b=st.columns(2); price1=a.number_input('Giá phần nhỏ (đ)',min_value=0,max_value=2000000,value=int(p.get('price_small',30000)),step=1000); price2=b.number_input('Giá phần lớn (đ)',min_value=0,max_value=2000000,value=int(p.get('price_large',50000)),step=1000)
-            image=st.text_input('URL ảnh (HTTPS/HTTP)',value=p.get('image_url',''),max_chars=1000)
-            badge=st.text_input('Nhãn món',value=p.get('badge',''),max_chars=30)
-            active=st.checkbox('Đang bán',value=p.get('is_active',True))
-            if st.form_submit_button('Lưu sản phẩm',type='primary'):
-                if not name.strip() or (image.strip() and not valid_image(image)) or price2<price1: st.warning('Nhập tên, URL hợp lệ và giá lớn không thấp hơn giá nhỏ.')
-                else:
-                    payload={'name':name.strip(),'category':category,'description':desc.strip(),'price_small':price1,'price_large':price2,'image_url':image.strip(),'badge':badge.strip(),'is_active':active}
-                    try:
-                        if selected=='new': sb.table('products').insert({**payload,'rating':0,'reviews_label':''}).execute()
-                        else: sb.table('products').update(payload).eq('id',selected).execute()
-                        toast_next('Đã lưu sản phẩm.')
-                    except Exception: st.error('Không lưu được sản phẩm. Kiểm tra quyền và dữ liệu.')
-        st.dataframe([{'Món':p['name'],'Danh mục':p['category'],'Giá nhỏ':format_vnd(p['price_small']),'Giá lớn':format_vnd(p['price_large']),'Hiển thị':p['is_active']} for p in all_products],use_container_width=True,hide_index=True)
-    except Exception: st.error('Không tải được danh sách sản phẩm.')
+# =========================================================
+# LỊCH SỬ MUA HÀNG — CHỈ CHỦ QUÁN ĐỌC
+# =========================================================
+with owner_pop:
+    st.markdown("#### 🔐 Lịch sử đơn hàng (Chủ quán)")
+    expected_pin = get_secret("OWNER_PIN")
 
-elif page=='Nhân viên' and user and role=='owner':
-    st.subheader('👥 Quản lý phân quyền')
-    st.caption('Tài khoản mới mặc định là khách hàng. Chủ quán có thể cấp hoặc thu hồi quyền nhân viên; không cấp quyền Owner trong ứng dụng.')
-    try:
-        profiles=sb.table('profiles').select('id,full_name,role,created_at').order('created_at',desc=True).limit(500).execute().data
-        term=normalize(st.text_input('Tìm họ tên hoặc ID',key='find_profile'))
-        for p in profiles:
-            if term and term not in normalize(p['full_name']+' '+p['id']): continue
-            a,b,c=st.columns([3,2,1.3],vertical_alignment='center'); a.write(f"**{p['full_name'] or 'Chưa đặt tên'}**");a.caption(p['id'])
-            b.write(ROLE_NAMES.get(p['role'],p['role']))
-            if p['role']=='owner': c.caption('Được bảo vệ'); continue
-            desired='staff' if p['role']=='customer' else 'customer'
-            if c.button('Cấp Staff' if desired=='staff' else 'Thu hồi Staff',key='role_'+p['id'],use_container_width=True):
-                try: sb.rpc('set_staff_role',{'p_user_id':p['id'],'p_role':desired}).execute(); toast_next('Đã cập nhật phân quyền.')
-                except Exception: st.error('Không cập nhật được vai trò.')
-    except Exception: st.error('Không tải được danh sách tài khoản.')
+    if not expected_pin:
+        st.error("Chưa cấu hình `OWNER_PIN` trong Secrets. Tạm khóa xem lịch sử.")
+    elif not st.session_state.owner_authed:
+        pin_input = st.text_input("Nhập mã PIN chủ quán", type="password", key="owner_pin_input")
+        if st.button("Mở khóa lịch sử", type="primary", use_container_width=True):
+            if pin_input == expected_pin:
+                st.session_state.owner_authed = True
+                orders, err = fetch_owner_orders_from_supabase()
+                st.session_state.owner_orders = orders
+                st.session_state.owner_error = err
+                st.rerun()
+            else:
+                st.error("Sai mã PIN chủ quán.")
+    else:
+        col_r, col_l = st.columns(2)
+        if col_r.button("Tải lại", use_container_width=True):
+            orders, err = fetch_owner_orders_from_supabase()
+            st.session_state.owner_orders = orders
+            st.session_state.owner_error = err
+            st.rerun()
+        if col_l.button("Khóa lại", use_container_width=True):
+            st.session_state.owner_authed = False
+            st.session_state.owner_orders = []
+            st.rerun()
 
-elif page=='Doanh thu' and user and role=='owner':
-    st.subheader('📊 Doanh thu & Báo cáo')
-    today=now_local().date()
-    a,b=st.columns(2); start=a.date_input('Từ ngày',today-timedelta(days=29)); end=b.date_input('Đến ngày',today)
-    if start>end: st.warning('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.')
+        if st.session_state.owner_error:
+            st.warning(st.session_state.owner_error)
+
+        if not st.session_state.owner_orders:
+            st.caption("Chưa có đơn hàng nào trên Supabase.")
+        for idx, order in enumerate(st.session_state.owner_orders):
+            st.write(f"**{order['code']}** · {order['customer']} · {format_vnd(order['total'])}")
+            st.caption(f"{order['mode']} · {order['phone'] or 'Không SĐT'} · {order['time']}")
+            if st.button("Xem hóa đơn", key=f"owner_rec_{idx}", use_container_width=True):
+                st.session_state.latest_receipt = order
+                st.rerun()
+
+
+# =========================================================
+# HÓA ĐƠN & MENU
+# =========================================================
+if st.session_state.latest_receipt:
+    render_receipt(st.session_state.latest_receipt)
+    if st.button("Đóng hóa đơn"):
+        st.session_state.latest_receipt = None
+        st.rerun()
+
+st.markdown('<div class="promo-strip">🍦 ĐỒNG GIÁ 29K · 14:00–17:00 · Mã <b>2ANHZAI</b> giảm 15%</div>', unsafe_allow_html=True)
+
+cat_cols = st.columns(len(CATEGORIES))
+for i, cat in enumerate(CATEGORIES):
+    if cat_cols[i].button(cat, key=f"cat_{i}", type="primary" if st.session_state.active_category == cat else "secondary", use_container_width=True):
+        st.session_state.active_category = cat
+        st.rerun()
+
+q = search_q.strip().lower()
+filtered = [
+    p for p in PRODUCTS
+    if (st.session_state.active_category == "Tất cả" or p["category"] == st.session_state.active_category)
+    and (not q or q in p["name"].lower() or q in p["desc"].lower() or q in p["category"].lower())
+]
+
+for start in range(0, len(filtered), 4):
+    cols = st.columns(4)
+    for i, p in enumerate(filtered[start:start + 4]):
+        with cols[i]:
+            s_lbl, l_lbl = size_labels(p["category"])
+            st.markdown(f"""
+            <div class="menu-card">
+                <img class="menu-img" src="{html.escape(p['image'])}">
+                <div class="menu-meta"><span>{html.escape(p['badge'])}</span><span>⭐ {p['rating']:.1f}</span></div>
+                <div class="menu-name">{html.escape(p['name'])}</div>
+                <div class="menu-desc">{html.escape(p['desc'])}</div>
+                <div class="menu-price">{format_vnd(p['price1'])} – {format_vnd(p['price2'])}</div>
+            </div>
+            """, unsafe_allow_html=True)
+            chosen_size = st.radio("Quy cách", [s_lbl, l_lbl], horizontal=True, key=f"sz_{p['id']}", label_visibility="collapsed")
+            price = p["price1"] if chosen_size == s_lbl else p["price2"]
+            if st.button(f"Thêm · {format_vnd(price)}", key=f"add_{p['id']}", type="primary", use_container_width=True):
+                add_to_cart(p, chosen_size, price)
+                st.toast(f"Đã thêm {p['name']} ({chosen_size})")
+                st.rerun()
+
+
+# =========================================================
+# CHATBOX AI KIỂU SAMSUNG GALAXY AI
+# =========================================================
+def handle_ai_prompt(user_prompt: str):
+    st.session_state.chat_messages.append({"role": "user", "content": user_prompt})
+    save_chat_message_supabase(st.session_state.session_id, "user", user_prompt)
+    auto_msg = try_auto_add(user_prompt)
+    api_key = get_secret("GEMINI_API_KEY")
+    if not api_key:
+        reply = "Chưa có `GEMINI_API_KEY` trong Secrets."
     else:
         try:
-            # Tải tất cả các trang trong thời gian đã chọn, giới hạn 20.000 để tránh quá tải.
-            rows=[]; offset=0
-            while offset<20000:
-                batch=sb.table('orders').select('order_code,customer_name,fulfillment_mode,subtotal,discount,shipping_fee,total,status,created_at').gte('created_at',f'{start}T00:00:00+07:00').lt('created_at',f'{end+timedelta(days=1)}T00:00:00+07:00').order('created_at',desc=True).order('order_code').range(offset,offset+499).execute().data
-                rows.extend(batch)
-                if len(batch)<500: break
-                offset+=500
-            if len(rows)>=20000: st.warning('Báo cáo giới hạn 20.000 đơn; giảm khoảng ngày để xuất toàn bộ.')
-            complete=[o for o in rows if o['status']=='completed']; cancelled=[o for o in rows if o['status']=='cancelled']
-            a,b,c,d=st.columns(4); a.metric('Doanh thu hoàn tất',format_vnd(sum(o['total'] for o in complete))); b.metric('Đơn hàng',len(rows)); c.metric('Đã hoàn tất',len(complete));d.metric('Đã hủy',len(cancelled))
-            st.caption('Doanh thu chỉ từ đơn hoàn tất, gồm phí giao hàng sau chiết khấu; chưa trừ chi phí kinh doanh.')
-            if rows:
-                df=pd.DataFrame([{'Mã đơn':o['order_code'],'Khách hàng':o['customer_name'],'Hình thức':o['fulfillment_mode'],'Tạm tính':o['subtotal'],'Giảm giá':o['discount'],'Phí giao':o['shipping_fee'],'Tổng tiền':o['total'],'Trạng thái':STATUS_NAMES.get(o['status'],o['status']),'Thời gian':local_time(o['created_at'])} for o in rows])
-                if complete:
-                    daily={}
-                    for o in complete:
-                        day=local_time(o['created_at']).split(' ')[0];daily[day]=daily.get(day,0)+o['total']
-                    trend=pd.DataFrame({'Ngày':list(daily),'Doanh thu (đ)':list(daily.values())});trend['Ngày']=pd.to_datetime(trend['Ngày'],format='%d/%m/%Y');st.bar_chart(trend.sort_values('Ngày'),x='Ngày',y='Doanh thu (đ)')
-                st.dataframe(df,use_container_width=True,hide_index=True)
-                safe=df.copy()
-                for col in safe.select_dtypes(include='object').columns:
-                    safe[col]=safe[col].map(lambda v:"'"+v if isinstance(v,str) and v.lstrip().startswith(('=','+','-','@')) else v)
-                buf=io.BytesIO(); safe.to_excel(buf,index=False,engine='openpyxl')
-                st.download_button('⬇ Tải báo cáo Excel',buf.getvalue(),file_name=f'bao_cao_{start}_{end}.xlsx',mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',use_container_width=True)
-            else: st.info('Chưa có đơn trong khoảng thời gian này.')
-        except Exception: st.error('Không tạo được báo cáo. Kiểm tra kết nối hoặc chọn khoảng ngày nhỏ hơn.')
+            ai_reply = ask_gemini(user_prompt, api_key)
+            reply = (auto_msg + "\n\n" if auto_msg else "") + ai_reply
+        except Exception as e:
+            reply = f"Lỗi AI: `{str(e)[:220]}`"
+    st.session_state.chat_messages.append({"role": "assistant", "content": reply})
+    save_chat_message_supabase(st.session_state.session_id, "assistant", reply)
 
-st.html((ROOT/'footer.html').read_text())
+if st.session_state.chat_open:
+    st.markdown('<div class="galaxy-chat">', unsafe_allow_html=True)
+    h1, h2 = st.columns([6, 1])
+    h1.markdown('<span class="galaxy-badge">✦ Galaxy AI · 2 Anh Zai</span>', unsafe_allow_html=True)
+    if h2.button("Đóng", key="close_galaxy"):
+        st.session_state.chat_open = False
+        st.rerun()
 
-# GEMINI: không đưa thông tin nhận hàng, tài khoản, mật khẩu hoặc dữ liệu quản trị vào system prompt.
-def append_chat(role,content):
-    S.chat_messages=(S.chat_messages+[{'role':role,'content':str(content)[:6000],'time':stamp()}])[-100:]
+    chip_cols = st.columns(len(GALAXY_CHIPS))
+    for i, chip in enumerate(GALAXY_CHIPS):
+        if chip_cols[i].button(chip, key=f"chip_{i}", use_container_width=True):
+            handle_ai_prompt(chip)
+            st.rerun()
 
-def fallback_answer(prompt):
-    q=normalize(prompt)
-    if any(w in q for w in ['khuyen mai','uu dai','ma giam','29k']): return 'Quán có mã 2ANHZAI và KEM29K giảm 15%. Giờ vàng 29K từ 14:00–17:00; bạn xác nhận món áp dụng với quán nhé.'
-    if any(w in q for w in ['ship','giao','van chuyen']): return 'Giao đá khô: phí 15.000đ, miễn phí khi tạm tính tiền món từ 100.000đ. Chọn Mang đi ship trong giỏ hàng.'
-    if any(w in q for w in ['dat hang','dat mon','gio hang']): return 'Chọn quy cách, bấm Thêm vào giỏ, đăng nhập, chọn Ăn tại đây hoặc Mang đi ship, rồi Xác nhận đặt hàng.'
-    for p in products:
-        names=[normalize(p['name'])]+[w for w in normalize(p['name']).split() if len(w)>=4 and w not in ('gelato','trai','dung','khong','biet')]
-        if any(re.search(r'\b'+re.escape(n)+r'\b',q) for n in names):
-            small,large=size_labels(p['category']);return f"{p['name']} — {p['desc']}\n{small}: {format_vnd(p['price1'])}; {large}: {format_vnd(p['price2'])}."
-    if not products:return 'Menu hiện chưa tải được. Bạn thử lại khi cửa hàng kết nối nhé.'
-    return 'Bạn có thể thử '+', '.join(p['name'] for p in products[:3])+'. Nếu muốn thêm vào giỏ, hãy nêu rõ tên món và quy cách.'
+    for m in st.session_state.chat_messages[-8:]:
+        with st.chat_message(m["role"]):
+            st.markdown(m["content"])
 
-def ask_gemini():
-    key=setting('GEMINI_API_KEY')
-    if not key or not genai: raise RuntimeError('gemini_not_configured')
-    menu='\n'.join(f"- {p['name']} · {p['desc']} · {size_labels(p['category'])[0]} {format_vnd(p['price1'])} / {size_labels(p['category'])[1]} {format_vnd(p['price2'])}" for p in products) or 'Menu đang không có dữ liệu.'
-    cart='\n'.join(f"- {x['name']} · {x['size']} × {x['qty']}" for x in S.cart) or 'Trống'
-    instruction=f'''Bạn là trợ lý tư vấn Cây Cà-Lem Của 2 Anh Zai. Trả lời tiếng Việt, ngắn gọn, thân thiện. Chỉ tư vấn dựa trên menu. Không tự bịa món, giá hay xác nhận thao tác thành công. Nếu hỏi thêm món nhưng không nêu rõ quy cách, yêu cầu khách chọn. Đặt đơn cần đăng nhập và xác nhận giỏ. Mã 2ANHZAI, KEM29K giảm 15%. Giờ vàng 29K 14:00–17:00: khách cần xác nhận món áp dụng, chưa tự áp giá. Phí giao 15.000đ hoặc miễn phí từ 100.000đ tạm tính. Hotline 1900 6789.\nMENU:\n{menu}\nGIỎ HÀNG:\n{cart}'''
-    history=[m for m in S.chat_messages if m['role'] in ('user','assistant','local')][-10:]
-    # Không lặp prompt: tin user đã được append trước khi gọi Gemini.
-    while history and history[0]['role']!='user': history=history[1:]
-    # Gộp tin liên tiếp cùng role để giữ đúng dãy user/model.
-    turns=[]
-    for m in history:
-        role='user' if m['role']=='user' else 'model'
-        if turns and turns[-1][0]==role: turns[-1][1]+='\n'+m['content']
-        else: turns.append([role,m['content']])
-    contents=[types.Content(role=r,parts=[types.Part.from_text(text=t)]) for r,t in turns]
-    ai=genai.Client(api_key=key,http_options=types.HttpOptions(timeout=25000))
-    try:
-        response=ai.models.generate_content(model=setting('GEMINI_MODEL',GEMINI_MODEL),contents=contents,config=types.GenerateContentConfig(system_instruction=instruction,temperature=.6,max_output_tokens=700))
-        return response.text or 'Mình chưa trả lời được câu hỏi này. Bạn thử hỏi lại nhé!'
-    finally:
-        if hasattr(ai,'close'): ai.close()
+    prompt = st.chat_input("Hỏi Galaxy AI về vị kem, giá hoặc đặt món...")
+    if prompt:
+        handle_ai_prompt(prompt)
+        st.rerun()
+    st.markdown("</div>", unsafe_allow_html=True)
 
-# Hai pha: gửi -> render tin + typing -> xử lý API -> render reply. Không tự thêm đơn.
-if page=='Cửa hàng':
-    prompt=render_chat(S.chat_messages,busy=bool(S.chat_pending))
-    if isinstance(prompt,str) and prompt.strip() and not S.chat_pending:
-        clean=prompt.strip()[:800];append_chat('user',clean);S.chat_pending=clean;st.rerun()
-    if S.chat_pending:
-        current=S.chat_pending
-        try:
-            action=parse_add(current,products) if menu_ready else None
-            if action:
-                p,size,qty=action
-                if add_item(S.cart,p,size,qty):
-                    append_chat('system',f"Đã thêm {p['name']} · {size} × {qty} vào giỏ. Chưa đặt đơn; bạn cần xác nhận trong giỏ.")
-                else: append_chat('system','Không thể thêm số lượng này vào giỏ. Kiểm tra giới hạn số lượng.')
-            else:
-                try: append_chat('assistant',ask_gemini())
-                except Exception:
-                    append_chat('system','Gemini chưa sẵn sàng. Đang dùng tư vấn menu nội bộ.')
-                    append_chat('local',fallback_answer(current))
-        finally: S.chat_pending=None
+with st.container(key="floating_ai_container"):
+    st.markdown('<div class="ai-float-label">✦ GALAXY AI</div>', unsafe_allow_html=True)
+    if st.button("✦", key="floating_ai_button", help="Mở Galaxy AI"):
+        st.session_state.chat_open = not st.session_state.chat_open
         st.rerun()
