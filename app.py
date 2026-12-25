@@ -49,17 +49,20 @@ PRODUCTS = [
     {"id": 6, "name": "Kem Sữa Chua Việt Quất", "category": "Kem Ly Đặc Biệt", "desc": "Sữa chua lên men kết hợp sốt việt quất chua thanh.", "price1": 37000, "price2": 64000, "rating": 4.9, "reviews": "1.2k", "image": "https://images.unsplash.com/photo-1488900128323-21503983a07e?auto=format&fit=crop&w=600&q=80", "badge": ""},
     {"id": 7, "name": "Bánh Kem Lạnh Tiramisu", "category": "Bánh Kem Lạnh", "desc": "Kem mascarpone mát lạnh, hương espresso dịu.", "price1": 49000, "price2": 89000, "rating": 4.9, "reviews": "850", "image": "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=600&q=80", "badge": "Hot"},
     {"id": 8, "name": "Combo Topping Trái Cây", "category": "Topping", "desc": "Dâu tươi, việt quất, hạnh nhân rang mật ong.", "price1": 25000, "price2": 42000, "rating": 4.7, "reviews": "620", "image": "https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?auto=format&fit=crop&w=600&q=80", "badge": ""},
-    # 10 món topping thêm mới
-    {"id": 9, "name": "Trân Châu Đường Đen", "category": "Topping", "desc": "Hạt trân châu dẻo mềm, ngào đường đen thơm đậm.", "price1": 12000, "price2": 20000, "rating": 4.8, "reviews": "540", "image": "https://images.unsplash.com/photo-1558857563-b371033873b8?auto=format&fit=crop&w=600&q=80", "badge": "Best Seller"},
-    {"id": 10, "name": "Trân Châu Phô Mai Tươi", "category": "Topping", "desc": "Nhân phô mai béo ngậy tan nhẹ khi ăn cùng kem.", "price1": 15000, "price2": 25000, "rating": 4.9, "reviews": "490", "image": "https://images.unsplash.com/photo-1525385133512-2f3bdd039054?auto=format&fit=crop&w=600&q=80", "badge": "Hot"},
-    {"id": 11, "name": "Bánh Quy Oreo Vụn", "category": "Topping", "desc": "Vụn bánh quy cacao giòn rụm, hợp gelato sữa.", "price1": 10000, "price2": 18000, "rating": 4.8, "reviews": "710", "image": "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=600&q=80", "badge": "Yêu thích"},
-    {"id": 12, "name": "Hạnh Nhân Rang Mật Ong", "category": "Topping", "desc": "Hạnh nhân lát rang giòn phủ lớp mật ong óng ánh.", "price1": 14000, "price2": 24000, "rating": 4.9, "reviews": "380", "image": "https://images.unsplash.com/photo-1508736793122-f516e3ba5569?auto=format&fit=crop&w=600&q=80", "badge": ""},
-    {"id": 13, "name": "Sốt Caramel Muối Biển", "category": "Topping", "desc": "Caramel ngọt dịu cân bằng vị mặn nhẹ đầu lưỡi.", "price1": 12000, "price2": 20000, "rating": 4.9, "reviews": "430", "image": "https://images.unsplash.com/photo-1599785209707-a456fc1337bb?auto=format&fit=crop&w=600&q=80", "badge": "Signature"},
-    {"id": 14, "name": "Sốt Chocolate Bỉ", "category": "Topping", "desc": "Sốt socola đen sánh mịn, rưới trực tiếp lên ly kem.", "price1": 13000, "price2": 22000, "rating": 4.8, "reviews": "510", "image": "https://images.unsplash.com/photo-1606312619070-d48b4c652a52?auto=format&fit=crop&w=600&q=80", "badge": ""},
-    {"id": 15, "name": "Dừa Khô Rang Giòn", "category": "Topping", "desc": "Cơm dừa sấy giòn thơm bùi, hợp kem bơ và sầu riêng.", "price1": 10000, "price2": 17000, "rating": 4.7, "reviews": "290", "image": "https://images.unsplash.com/photo-1584270354949-c26b0d5b4a0c?auto=format&fit=crop&w=600&q=80", "badge": ""},
-    {"id": 16, "name": "Marshmallow Nướng", "category": "Topping", "desc": "Kẹo dẻo khò nhẹ mặt ngoài, mềm xốp bên trong.", "price1": 14000, "price2": 23000, "rating": 4.8, "reviews": "320", "image": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80", "badge": "Mới"},
-    {"id": 17, "name": "Cốm Xanh Làng Vòng", "category": "Topping", "desc": "Cốm non dẻo thơm đặc trưng, hợp gelato matcha & dừa.", "price1": 15000, "price2": 25000, "rating": 4.9, "reviews": "260", "image": "https://images.unsplash.com/photo-1515823662972-da6a2e4d3002?auto=format&fit=crop&w=600&q=80", "badge": "Mới"},
-    {"id": 18, "name": "Thạch Dừa Non", "category": "Topping", "desc": "Miếng dừa non giòn mát, giải ngấy cực tốt.", "price1": 11000, "price2": 19000, "rating": 4.7, "reviews": "350", "image": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80", "badge": ""},
+]
+
+# Danh sách 10 vị topping để khách chọn kèm khi bấm vào sản phẩm
+TOPPING_OPTIONS = [
+    {"name": "Trân Châu Đường Đen", "price": 12000},
+    {"name": "Trân Châu Phô Mai Tươi", "price": 15000},
+    {"name": "Bánh Quy Oreo Vụn", "price": 10000},
+    {"name": "Hạnh Nhân Rang Mật Ong", "price": 14000},
+    {"name": "Sốt Caramel Muối Biển", "price": 12000},
+    {"name": "Sốt Chocolate Bỉ", "price": 13000},
+    {"name": "Dừa Khô Rang Giòn", "price": 10000},
+    {"name": "Marshmallow Nướng", "price": 14000},
+    {"name": "Cốm Xanh Làng Vòng", "price": 15000},
+    {"name": "Thạch Dừa Non", "price": 11000},
 ]
 
 PROMO_CODES = {"2ANHZAI": 0.15, "KEM29K": 0.15}
@@ -101,10 +104,6 @@ def gen_order_code():
 
 
 def get_supabase_key() -> str:
-    """
-    Ưu tiên SUPABASE_KEY như người dùng đang đặt trong Streamlit Secrets.
-    Vẫn hỗ trợ tên cũ SUPABASE_ANON_KEY và SUPABASE_PUBLISHABLE_KEY.
-    """
     return (
         get_secret("SUPABASE_KEY")
         or get_secret("SUPABASE_ANON_KEY")
@@ -242,14 +241,25 @@ def save_chat_message_supabase(session_id: str, role: str, content: str):
         pass
 
 
-def add_to_cart(product, size_choice, price):
+def add_to_cart(product, size_choice, price, toppings=None):
+    toppings = toppings or []
+    if toppings:
+        topping_names = ", ".join(t["name"] for t in toppings)
+        size_label = f"{size_choice} + {topping_names}"
+    else:
+        size_label = size_choice
+
     for item in st.session_state.cart:
-        if item["id"] == product["id"] and item["size"] == size_choice:
+        if item["id"] == product["id"] and item["size"] == size_label:
             item["qty"] += 1
             return
     st.session_state.cart.append({
-        "id": product["id"], "name": product["name"], "size": size_choice,
-        "price": int(price), "qty": 1, "image": product["image"],
+        "id": product["id"],
+        "name": product["name"],
+        "size": size_label,
+        "price": int(price),
+        "qty": 1,
+        "image": product["image"],
     })
 
 
@@ -258,12 +268,15 @@ def build_store_context():
         f"- {p['name']} ({p['category']}): {format_vnd(p['price1'])} / {format_vnd(p['price2'])}"
         for p in PRODUCTS
     )
+    topping_list = "\n".join(f"- {t['name']}: +{format_vnd(t['price'])}" for t in TOPPING_OPTIONS)
     cart = "\n".join(f"- {c['name']} ({c['size']}) x{c['qty']}" for c in st.session_state.cart) or "- Trống"
     return f"""
 Bạn là Galaxy AI của quán Cây Cà-Lem Của 2 Anh Zai. Trả lời ngắn gọn, tự nhiên, tiếng Việt.
 Chỉ tư vấn dựa trên menu và thông tin dưới đây. Mã giảm 15%: 2ANHZAI, KEM29K. Giờ vàng 29K: 14:00–17:00.
 MENU:
 {menu}
+TOPPING CHỌN THÊM:
+{topping_list}
 GIỎ HÀNG:
 {cart}
 """.strip()
@@ -346,6 +359,66 @@ def render_receipt(order):
 
 
 # =========================================================
+# HỘP THOẠI CHI TIẾT SẢN PHẨM & CHỌN TOPPING
+# =========================================================
+@st.dialog("Chi tiết sản phẩm & Chọn topping", width="large")
+def show_product_detail(product):
+    col_img, col_info = st.columns([1.05, 1.25], gap="large")
+    with col_img:
+        st.image(product["image"], use_container_width=True)
+        meta_parts = [f"⭐ {product['rating']:.1f} ({product['reviews']} đánh giá)"]
+        if product.get("badge"):
+            meta_parts.insert(0, f"🏷️ {product['badge']}")
+        st.caption(" · ".join(meta_parts))
+
+    with col_info:
+        st.markdown(f"### {product['name']}")
+        st.caption(f"Danh mục: {product['category']}")
+        st.write(product["desc"])
+
+        s_lbl, l_lbl = size_labels(product["category"])
+        chosen_size = st.radio(
+            "Chọn quy cách",
+            [s_lbl, l_lbl],
+            horizontal=True,
+            key=f"dlg_sz_{product['id']}",
+        )
+        base_price = product["price1"] if chosen_size == s_lbl else product["price2"]
+
+        selected_toppings = []
+        topping_total = 0
+        if product["category"] != "Topping":
+            st.markdown("**Chọn thêm topping (tùy chọn)**")
+            t_col1, t_col2 = st.columns(2)
+            for idx, top in enumerate(TOPPING_OPTIONS):
+                target_col = t_col1 if idx % 2 == 0 else t_col2
+                checked = target_col.checkbox(
+                    f"{top['name']} (+{format_vnd(top['price'])})",
+                    key=f"dlg_top_{product['id']}_{idx}",
+                )
+                if checked:
+                    selected_toppings.append(top)
+                    topping_total += top["price"]
+
+        final_price = base_price + topping_total
+        st.divider()
+        st.markdown(f"#### Tổng tạm tính: **{format_vnd(final_price)}**")
+        if selected_toppings:
+            st.caption("Topping đã chọn: " + ", ".join(t["name"] for t in selected_toppings))
+
+        if st.button(
+            f"🛒 Thêm vào giỏ hàng · {format_vnd(final_price)}",
+            type="primary",
+            use_container_width=True,
+            key=f"dlg_add_{product['id']}",
+        ):
+            add_to_cart(product, chosen_size, final_price, selected_toppings)
+            st.toast(f"Đã thêm {product['name']} vào giỏ hàng!")
+            st.session_state.selected_product_id = None
+            st.rerun()
+
+
+# =========================================================
 # SESSION STATE
 # =========================================================
 defaults = {
@@ -358,6 +431,7 @@ defaults = {
     "owner_authed": False,
     "owner_orders": [],
     "owner_error": "",
+    "selected_product_id": None,
     "chat_messages": [{
         "role": "assistant",
         "content": "Xin chào! Mình là **Galaxy AI** của quán. Bạn cần hỏi vị kem hay đặt món nào?",
@@ -366,6 +440,17 @@ defaults = {
 for k, v in defaults.items():
     if k not in st.session_state:
         st.session_state[k] = v
+
+# Hỗ trợ mở popup khi người dùng nhấn trực tiếp vào thẻ <a> bọc hình ảnh sản phẩm
+qp_prod = st.query_params.get("product")
+if qp_prod is not None:
+    try:
+        pid = int(qp_prod)
+        if any(p["id"] == pid for p in PRODUCTS):
+            st.session_state.selected_product_id = pid
+    except ValueError:
+        pass
+    st.query_params.clear()
 
 
 # =========================================================
@@ -392,8 +477,11 @@ st.markdown("""
 }
 .shop-name {font-size:clamp(1.6rem,4vw,2.4rem);font-weight:900;color:#6B1D3B!important;margin:0 0 6px;}
 .promo-strip {background:linear-gradient(90deg,#E6F7F1,#FFF3D9,#FFEAF1);border:1.5px solid #99F6E4;color:#0F766E!important;border-radius:16px;padding:10px 14px;text-align:center;font-weight:800;margin:12px 0 16px;}
-.menu-card {background:#fff;border:1.5px solid #F5C7D8;border-radius:20px;padding:12px;display:flex;flex-direction:column;height:385px;margin-bottom:6px;}
-.menu-img {width:100%;height:165px;object-fit:cover;border-radius:14px;}
+.menu-card {background:#fff;border:1.5px solid #F5C7D8;border-radius:20px;padding:12px;display:flex;flex-direction:column;height:385px;margin-bottom:6px;transition:transform .15s ease,box-shadow .15s ease;}
+.menu-card:hover {transform:translateY(-2px);box-shadow:0 8px 20px rgba(107,29,59,.10);}
+.menu-img-link {display:block;position:relative;border-radius:14px;overflow:hidden;text-decoration:none;}
+.menu-img {width:100%;height:165px;object-fit:cover;border-radius:14px;display:block;cursor:pointer;}
+.menu-img-hint {position:absolute;bottom:8px;right:8px;background:rgba(107,29,59,.82);color:#fff!important;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;}
 .menu-meta {display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-weight:700;}
 .menu-name {font-size:15.5px;font-weight:800;color:#6B1D3B!important;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .menu-desc {font-size:12.5px;color:#7D4E5D!important;min-height:34px;margin-top:3px;}
@@ -437,7 +525,7 @@ st.markdown("""
 cart_count = sum(item["qty"] for item in st.session_state.cart)
 c_search, c_cart, c_ai, c_owner = st.columns([2.6, 1.1, 1.0, 1.2], vertical_alignment="center")
 with c_search:
-    search_q = st.text_input("Tìm kem", placeholder="Tìm vị kem hoặc topping... (Dâu, Matcha, Trân châu)", label_visibility="collapsed")
+    search_q = st.text_input("Tìm kem", placeholder="Tìm vị kem... (Dâu, Matcha, Sầu riêng)", label_visibility="collapsed")
 with c_cart:
     cart_pop = st.popover(f"🛒 Giỏ hàng ({cart_count})", use_container_width=True)
 with c_ai:
@@ -624,7 +712,7 @@ if st.session_state.latest_receipt:
         st.session_state.latest_receipt = None
         st.rerun()
 
-st.markdown('<div class="promo-strip">🍦 ĐỒNG GIÁ 29K · 14:00–17:00 · Mã <b>2ANHZAI</b> giảm 15%</div>', unsafe_allow_html=True)
+st.markdown('<div class="promo-strip">🍦 ĐỒNG GIÁ 29K · 14:00–17:00 · Mã <b>2ANHZAI</b> giảm 15% · Nhấn vào hình sản phẩm để xem mô tả & chọn topping</div>', unsafe_allow_html=True)
 
 cat_cols = st.columns(len(CATEGORIES))
 for i, cat in enumerate(CATEGORIES):
@@ -646,7 +734,10 @@ for start in range(0, len(filtered), 4):
             s_lbl, l_lbl = size_labels(p["category"])
             st.markdown(f"""
             <div class="menu-card">
-                <img class="menu-img" src="{html.escape(p['image'])}">
+                <a class="menu-img-link" href="?product={p['id']}" target="_self" title="Nhấn để xem mô tả & chọn topping">
+                    <img class="menu-img" src="{html.escape(p['image'])}">
+                    <span class="menu-img-hint">🔍 Xem & chọn topping</span>
+                </a>
                 <div class="menu-meta"><span>{html.escape(p['badge'])}</span><span>⭐ {p['rating']:.1f}</span></div>
                 <div class="menu-name">{html.escape(p['name'])}</div>
                 <div class="menu-desc">{html.escape(p['desc'])}</div>
@@ -655,7 +746,17 @@ for start in range(0, len(filtered), 4):
             """, unsafe_allow_html=True)
             chosen_size = st.radio("Quy cách", [s_lbl, l_lbl], horizontal=True, key=f"sz_{p['id']}", label_visibility="collapsed")
             price = p["price1"] if chosen_size == s_lbl else p["price2"]
-            if st.button(f"Thêm · {format_vnd(price)}", key=f"add_{p['id']}", type="primary", use_container_width=True):
+            b1, b2 = st.columns([1.2, 1.0])
+            if b1.button(f"Thêm · {format_vnd(price)}", key=f"add_{p['id']}", type="primary", use_container_width=True):
                 add_to_cart(p, chosen_size, price)
                 st.toast(f"Đã thêm {p['name']} ({chosen_size})")
                 st.rerun()
+            if b2.button("Topping", key=f"det_{p['id']}", use_container_width=True):
+                st.session_state.selected_product_id = p["id"]
+                st.rerun()
+
+# Mở popup chi tiết sản phẩm nếu khách vừa nhấn vào hình hoặc nút Topping
+if st.session_state.selected_product_id is not None:
+    target_product = next((p for p in PRODUCTS if p["id"] == st.session_state.selected_product_id), None)
+    if target_product:
+        show_product_detail(target_product)
