@@ -65,6 +65,14 @@ TOPPING_OPTIONS = [
     {"name": "Thạch Dừa Non", "price": 11000},
 ]
 
+# Tùy chọn đá (có thể sửa price nếu muốn tính phụ phí)
+ICE_OPTIONS = [
+    {"label": "Không chọn đá", "price": 0},
+    {"label": "Ít đá", "price": 0},
+    {"label": "Đá riêng", "price": 0},
+    {"label": "Nhiều đá", "price": 0},
+]
+
 PROMO_CODES = {"2ANHZAI": 0.15, "KEM29K": 0.15}
 GALAXY_CHIPS = [
     "Gợi ý vị kem ít ngọt",
@@ -241,13 +249,14 @@ def save_chat_message_supabase(session_id: str, role: str, content: str):
         pass
 
 
-def add_to_cart(product, size_choice, price, toppings=None):
+def add_to_cart(product, size_choice, price, toppings=None, ice_option=None):
     toppings = toppings or []
+    parts = [size_choice]
     if toppings:
-        topping_names = ", ".join(t["name"] for t in toppings)
-        size_label = f"{size_choice} + {topping_names}"
-    else:
-        size_label = size_choice
+        parts.append(", ".join(t["name"] for t in toppings))
+    if ice_option and ice_option.get("label") != "Không chọn đá":
+        parts.append(ice_option["label"])
+    size_label = " + ".join(parts)
 
     for item in st.session_state.cart:
         if item["id"] == product["id"] and item["size"] == size_label:
@@ -359,7 +368,7 @@ def render_receipt(order):
 
 
 # =========================================================
-# HỘP THOẠI CHI TIẾT SẢN PHẨM & CHỌN TOPPING
+# HỘP THOẠI CHI TIẾT SẢN PHẨM, CHỌN TOPPING & ĐÁ
 # =========================================================
 @st.dialog("Chi tiết sản phẩm & Chọn topping", width="large")
 def show_product_detail(product):
@@ -400,11 +409,36 @@ def show_product_detail(product):
                     selected_toppings.append(top)
                     topping_total += top["price"]
 
-        final_price = base_price + topping_total
+        # Mục riêng ở dưới: Cho thêm đá
+        ice_choice = None
+        ice_total = 0
+        if product["category"] != "Topping":
+            st.markdown("**Cho thêm đá (tùy chọn)**")
+            ice_labels = [
+                opt["label"] if opt["price"] == 0 else f"{opt['label']} (+{format_vnd(opt['price'])})"
+                for opt in ICE_OPTIONS
+            ]
+            chosen_ice_label = st.radio(
+                "Tùy chọn đá",
+                ice_labels,
+                horizontal=True,
+                key=f"dlg_ice_{product['id']}",
+                label_visibility="collapsed",
+            )
+            chosen_idx = ice_labels.index(chosen_ice_label)
+            ice_choice = ICE_OPTIONS[chosen_idx]
+            ice_total = ice_choice["price"]
+
+        final_price = base_price + topping_total + ice_total
         st.divider()
         st.markdown(f"#### Tổng tạm tính: **{format_vnd(final_price)}**")
+        summary_bits = []
         if selected_toppings:
-            st.caption("Topping đã chọn: " + ", ".join(t["name"] for t in selected_toppings))
+            summary_bits.append("Topping: " + ", ".join(t["name"] for t in selected_toppings))
+        if ice_choice and ice_choice["label"] != "Không chọn đá":
+            summary_bits.append("Đá: " + ice_choice["label"])
+        if summary_bits:
+            st.caption(" · ".join(summary_bits))
 
         if st.button(
             f"🛒 Thêm vào giỏ hàng · {format_vnd(final_price)}",
@@ -412,7 +446,7 @@ def show_product_detail(product):
             use_container_width=True,
             key=f"dlg_add_{product['id']}",
         ):
-            add_to_cart(product, chosen_size, final_price, selected_toppings)
+            add_to_cart(product, chosen_size, final_price, selected_toppings, ice_choice)
             st.toast(f"Đã thêm {product['name']} vào giỏ hàng!")
             st.session_state.selected_product_id = None
             st.rerun()
@@ -712,7 +746,7 @@ if st.session_state.latest_receipt:
         st.session_state.latest_receipt = None
         st.rerun()
 
-st.markdown('<div class="promo-strip">🍦 ĐỒNG GIÁ 29K · 14:00–17:00 · Mã <b>2ANHZAI</b> giảm 15% · Nhấn vào hình sản phẩm để xem mô tả & chọn topping</div>', unsafe_allow_html=True)
+st.markdown('<div class="promo-strip">🍦 ĐỒNG GIÁ 29K · 14:00–17:00 · Mã <b>2ANHZAI</b> giảm 15% · Nhấn vào hình sản phẩm để xem mô tả, chọn topping & đá</div>', unsafe_allow_html=True)
 
 cat_cols = st.columns(len(CATEGORIES))
 for i, cat in enumerate(CATEGORIES):
@@ -734,7 +768,7 @@ for start in range(0, len(filtered), 4):
             s_lbl, l_lbl = size_labels(p["category"])
             st.markdown(f"""
             <div class="menu-card">
-                <a class="menu-img-link" href="?product={p['id']}" target="_self" title="Nhấn để xem mô tả & chọn topping">
+                <a class="menu-img-link" href="?product={p['id']}" target="_self" title="Nhấn để xem mô tả, chọn topping & đá">
                     <img class="menu-img" src="{html.escape(p['image'])}">
                     <span class="menu-img-hint">🔍 Xem & chọn topping</span>
                 </a>
