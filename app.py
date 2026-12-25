@@ -49,6 +49,17 @@ PRODUCTS = [
     {"id": 6, "name": "Kem Sữa Chua Việt Quất", "category": "Kem Ly Đặc Biệt", "desc": "Sữa chua lên men kết hợp sốt việt quất chua thanh.", "price1": 37000, "price2": 64000, "rating": 4.9, "reviews": "1.2k", "image": "https://images.unsplash.com/photo-1488900128323-21503983a07e?auto=format&fit=crop&w=600&q=80", "badge": ""},
     {"id": 7, "name": "Bánh Kem Lạnh Tiramisu", "category": "Bánh Kem Lạnh", "desc": "Kem mascarpone mát lạnh, hương espresso dịu.", "price1": 49000, "price2": 89000, "rating": 4.9, "reviews": "850", "image": "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=600&q=80", "badge": "Hot"},
     {"id": 8, "name": "Combo Topping Trái Cây", "category": "Topping", "desc": "Dâu tươi, việt quất, hạnh nhân rang mật ong.", "price1": 25000, "price2": 42000, "rating": 4.7, "reviews": "620", "image": "https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?auto=format&fit=crop&w=600&q=80", "badge": ""},
+    # 10 món topping thêm mới
+    {"id": 9, "name": "Trân Châu Đường Đen", "category": "Topping", "desc": "Hạt trân châu dẻo mềm, ngào đường đen thơm đậm.", "price1": 12000, "price2": 20000, "rating": 4.8, "reviews": "540", "image": "https://images.unsplash.com/photo-1558857563-b371033873b8?auto=format&fit=crop&w=600&q=80", "badge": "Best Seller"},
+    {"id": 10, "name": "Trân Châu Phô Mai Tươi", "category": "Topping", "desc": "Nhân phô mai béo ngậy tan nhẹ khi ăn cùng kem.", "price1": 15000, "price2": 25000, "rating": 4.9, "reviews": "490", "image": "https://images.unsplash.com/photo-1525385133512-2f3bdd039054?auto=format&fit=crop&w=600&q=80", "badge": "Hot"},
+    {"id": 11, "name": "Bánh Quy Oreo Vụn", "category": "Topping", "desc": "Vụn bánh quy cacao giòn rụm, hợp gelato sữa.", "price1": 10000, "price2": 18000, "rating": 4.8, "reviews": "710", "image": "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=600&q=80", "badge": "Yêu thích"},
+    {"id": 12, "name": "Hạnh Nhân Rang Mật Ong", "category": "Topping", "desc": "Hạnh nhân lát rang giòn phủ lớp mật ong óng ánh.", "price1": 14000, "price2": 24000, "rating": 4.9, "reviews": "380", "image": "https://images.unsplash.com/photo-1508736793122-f516e3ba5569?auto=format&fit=crop&w=600&q=80", "badge": ""},
+    {"id": 13, "name": "Sốt Caramel Muối Biển", "category": "Topping", "desc": "Caramel ngọt dịu cân bằng vị mặn nhẹ đầu lưỡi.", "price1": 12000, "price2": 20000, "rating": 4.9, "reviews": "430", "image": "https://images.unsplash.com/photo-1599785209707-a456fc1337bb?auto=format&fit=crop&w=600&q=80", "badge": "Signature"},
+    {"id": 14, "name": "Sốt Chocolate Bỉ", "category": "Topping", "desc": "Sốt socola đen sánh mịn, rưới trực tiếp lên ly kem.", "price1": 13000, "price2": 22000, "rating": 4.8, "reviews": "510", "image": "https://images.unsplash.com/photo-1606312619070-d48b4c652a52?auto=format&fit=crop&w=600&q=80", "badge": ""},
+    {"id": 15, "name": "Dừa Khô Rang Giòn", "category": "Topping", "desc": "Cơm dừa sấy giòn thơm bùi, hợp kem bơ và sầu riêng.", "price1": 10000, "price2": 17000, "rating": 4.7, "reviews": "290", "image": "https://images.unsplash.com/photo-1584270354949-c26b0d5b4a0c?auto=format&fit=crop&w=600&q=80", "badge": ""},
+    {"id": 16, "name": "Marshmallow Nướng", "category": "Topping", "desc": "Kẹo dẻo khò nhẹ mặt ngoài, mềm xốp bên trong.", "price1": 14000, "price2": 23000, "rating": 4.8, "reviews": "320", "image": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80", "badge": "Mới"},
+    {"id": 17, "name": "Cốm Xanh Làng Vòng", "category": "Topping", "desc": "Cốm non dẻo thơm đặc trưng, hợp gelato matcha & dừa.", "price1": 15000, "price2": 25000, "rating": 4.9, "reviews": "260", "image": "https://images.unsplash.com/photo-1515823662972-da6a2e4d3002?auto=format&fit=crop&w=600&q=80", "badge": "Mới"},
+    {"id": 18, "name": "Thạch Dừa Non", "category": "Topping", "desc": "Miếng dừa non giòn mát, giải ngấy cực tốt.", "price1": 11000, "price2": 19000, "rating": 4.7, "reviews": "350", "image": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80", "badge": ""},
 ]
 
 PROMO_CODES = {"2ANHZAI": 0.15, "KEM29K": 0.15}
@@ -115,7 +126,6 @@ def get_supabase_client():
     if not url.startswith(("https://", "http://")):
         raise ValueError("SUPABASE_URL không hợp lệ. Hãy nhập URL dạng https://....supabase.co")
 
-    # Không tự thêm/xóa ký tự trong key vì sẽ làm key không còn hợp lệ.
     return create_client(url, key)
 
 
@@ -427,7 +437,7 @@ st.markdown("""
 cart_count = sum(item["qty"] for item in st.session_state.cart)
 c_search, c_cart, c_ai, c_owner = st.columns([2.6, 1.1, 1.0, 1.2], vertical_alignment="center")
 with c_search:
-    search_q = st.text_input("Tìm kem", placeholder="Tìm vị kem... (Dâu, Matcha, Sầu riêng)", label_visibility="collapsed")
+    search_q = st.text_input("Tìm kem", placeholder="Tìm vị kem hoặc topping... (Dâu, Matcha, Trân châu)", label_visibility="collapsed")
 with c_cart:
     cart_pop = st.popover(f"🛒 Giỏ hàng ({cart_count})", use_container_width=True)
 with c_ai:
@@ -547,7 +557,6 @@ with owner_pop:
         st.metric("Tổng doanh thu", format_vnd(total_revenue))
         st.metric("Số đơn hàng", len(orders))
 
-        # Thống kê món ăn đã bán
         dish_counts = {}
         for o in orders:
             for it in o.get("items", []):
