@@ -1,10 +1,12 @@
 import os
 import re
 import html
+import random
 from datetime import datetime
 from urllib.parse import quote
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 try:
     from google import genai
@@ -74,7 +76,27 @@ ICE_OPTIONS = [
     {"label": "Nhiều đá", "price": 0},
 ]
 
-PROMO_CODES = {"2ANHZAI": 0.15, "KEM29K": 0.15}
+# Mã giảm giá (bao gồm mã từ vòng quay may mắn)
+PROMO_CODES = {
+    "2ANHZAI": 0.15,
+    "KEM29K": 0.15,
+    "QUAY10": 0.10,
+    "QUAY20": 0.20,
+    "QUAY50": 0.50,
+}
+
+# Danh sách phần quà trên Vòng quay may mắn
+WHEEL_PRIZES = [
+    {"label": "Giảm 10%", "code": "QUAY10", "color": "#FF6B9D", "desc": "Mã giảm 10% tổng hóa đơn: QUAY10"},
+    {"label": "Topping Free", "code": "", "color": "#FFB84D", "desc": "Tặng 1 phần Topping bất kỳ tại quầy!"},
+    {"label": "Giảm 20%", "code": "QUAY20", "color": "#38BDF8", "desc": "Mã giảm 20% tổng hóa đơn: QUAY20"},
+    {"label": "Chúc may mắn", "code": "", "color": "#A78BFA", "desc": "Chúc bạn may mắn lần sau nhé!"},
+    {"label": "Giảm 15%", "code": "2ANHZAI", "color": "#34D399", "desc": "Mã giảm 15% tổng hóa đơn: 2ANHZAI"},
+    {"label": "Freeship", "code": "", "color": "#F472B6", "desc": "Miễn phí giao hàng cho đơn hôm nay!"},
+    {"label": "Giảm 50%", "code": "QUAY50", "color": "#FB7185", "desc": "SIÊU GIẢI! Mã giảm 50%: QUAY50"},
+    {"label": "1 Kem Dâu", "code": "", "color": "#FBBF24", "desc": "Tặng 1 viên Kem Dâu Tây Đà Lạt!"},
+]
+
 GALAXY_CHIPS = [
     "Gợi ý vị kem ít ngọt",
     "Món nào hợp giờ vàng 29K?",
@@ -101,17 +123,28 @@ def format_vnd(amount):
 
 
 def build_vietqr_url(amount: int, order_code: str) -> str:
-    """Tạo VietQR từ thông tin ngân hàng đặt trong Streamlit Secrets."""
+    """
+    Tạo URL mã QR thanh toán đúng số tiền.
+    - Nếu quán đã cấu hình BANK_ID & BANK_ACCOUNT trong Secrets -> tạo VietQR ngân hàng thật.
+    - Nếu chưa cấu hình -> tạo mã QR động chứa đúng số tiền & mã đơn để khách quét thử ngay.
+    """
     bank_id = get_secret("BANK_ID")
     account_no = get_secret("BANK_ACCOUNT")
     account_name = get_secret("BANK_NAME")
-    if not bank_id or not account_no:
-        return ""
+    amt = max(0, int(amount))
+    if bank_id and account_no:
+        params = f"amount={amt}&addInfo={quote(order_code)}"
+        if account_name:
+            params += f"&accountName={quote(account_name)}"
+        return f"https://img.vietqr.io/image/{quote(bank_id)}-{quote(account_no)}-compact2.png?{params}"
 
-    params = f"amount={int(amount)}&addInfo={quote(order_code)}"
-    if account_name:
-        params += f"&accountName={quote(account_name)}"
-    return f"https://img.vietqr.io/image-{quote(bank_id)}-{quote(account_no)}-compact2.png?{params}"
+    # Fallback QR động luôn hiển thị đúng số tiền khi chưa điền BANK_ID/BANK_ACCOUNT
+    qr_payload = f"THANH TOAN 2 ANH ZAI | MA DON: {order_code} | SO TIEN: {amt} VND"
+    return f"https://api.qrserver.com/v1/create-qr-code/?size=280x280&data={quote(qr_payload)}"
+
+
+def is_demo_qr() -> bool:
+    return not (get_secret("BANK_ID") and get_secret("BANK_ACCOUNT"))
 
 
 def size_labels(category):
@@ -362,6 +395,29 @@ def render_receipt(order):
             f'<strong>{format_vnd(unit_price * qty)}</strong>'
             '</div>'
         )
+
+    qr_url = order.get("payment_qr", "")
+    payment_method = order.get("payment_method", "Chưa chọn")
+    if qr_url:
+        qr_note = (
+            "<small><i>(Mã QR xem trước đúng số tiền. Thêm BANK_ID & BANK_ACCOUNT vào Secrets để dùng VietQR ngân hàng thật.)</i></small>"
+            if is_demo_qr()
+            else "<small>Đơn hàng sẽ được quán xác nhận sau khi nhận được tiền chuyển khoản.</small>"
+        )
+        payment_block = (
+            '<div class="receipt-box qr-payment">'
+            '<h4>📲 QUÉT MÃ QR ĐỂ THANH TOÁN</h4>'
+            f'<img class="payment-qr" src="{html.escape(qr_url, quote=True)}" alt="Mã QR thanh toán">'
+            f'<p><b>Số tiền cần thanh toán:</b> <span style="color:#9D174D;font-size:17px;">{format_vnd(order.get("total", 0))}</span></p>'
+            f'<p><b>Nội dung chuyển khoản:</b> {html.escape(str(order.get("code", "")))}</p>'
+            f'{qr_note}'
+            '</div>'
+        )
+    elif payment_method == "Tiền mặt":
+        payment_block = '<div class="receipt-box"><b>Thanh toán:</b> Tiền mặt khi nhận hàng / tại quầy.</div>'
+    else:
+        payment_block = '<div class="receipt-box"><b>Thanh toán:</b> Chưa tạo được mã QR. Vui lòng thanh toán trực tiếp tại quán.</div>'
+
     st.html(
         '<div class="receipt-wrap"><div class="receipt-head">'
         '<div>🧾 HÓA ĐƠN ĐIỆN TỬ · 2 ANH ZAI</div>'
@@ -370,7 +426,7 @@ def render_receipt(order):
         '</div><div class="receipt-box">'
         f'<div><b>Khách:</b> {html.escape(str(order.get("customer", "Khách lẻ")))}</div>'
         f'<div><b>Hình thức:</b> {html.escape(str(order.get("mode", "")))}</div>'
-        f'<div><b>Thanh toán:</b> {html.escape(str(order.get("payment_method", "Chưa chọn")))} </div>'
+        f'<div><b>Thanh toán:</b> {html.escape(str(payment_method))}</div>'
         f'<div><b>Địa chỉ:</b> {html.escape(str(order.get("address", "")))}</div>'
         f'<div><b>SĐT:</b> {html.escape(str(order.get("phone", "") or "Không có"))}</div>'
         '</div><div class="receipt-box"><b>Món đã đặt</b>'
@@ -380,23 +436,207 @@ def render_receipt(order):
         '<hr>'
         f'<div class="grand-total"><span>Tổng thanh toán</span><b>{format_vnd(order.get("total", 0))}</b></div>'
         '</div>'
-        + (
-            '<div class="receipt-box qr-payment">'
-            '<h4>📲 QUÉT MÃ QR ĐỂ THANH TOÁN</h4>'
-            f'<img class="payment-qr" src="{html.escape(order.get("payment_qr", ""), quote=True)}" alt="Mã QR thanh toán">'
-            f'<p><b>Số tiền:</b> {format_vnd(order.get("total", 0))}</p>'
-            f'<p><b>Nội dung chuyển khoản:</b> {html.escape(str(order.get("code", "")))}</p>'
-            '<small>Đơn hàng sẽ được quán xác nhận sau khi nhận được tiền chuyển khoản.</small>'
-            '</div>'
-            if order.get("payment_qr") else
-            (
-                '<div class="receipt-box"><b>Thanh toán:</b> Tiền mặt khi nhận hàng / tại quầy.</div>'
-                if order.get("payment_method") == "Tiền mặt"
-                else '<div class="receipt-box"><b>Thanh toán:</b> Chưa cấu hình thông tin VietQR. Vui lòng thanh toán trực tiếp tại quán.</div>'
-            )
-        )
+        + payment_block
         + '</div>'
     )
+
+
+# =========================================================
+# VÒNG QUAY PHẦN THƯỞNG (TIẾNG VIỆT)
+# =========================================================
+def render_lucky_wheel():
+    prizes_js = str([
+        {"label": p["label"], "color": p["color"], "desc": p["desc"], "code": p["code"]}
+        for p in WHEEL_PRIZES
+    ])
+    wheel_html = f"""
+    <!DOCTYPE html>
+    <html lang="vi">
+    <head>
+      <meta charset="UTF-8">
+      <style>
+        body {{
+          font-family: system-ui, -apple-system, sans-serif;
+          background: transparent;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          margin: 0;
+          padding: 10px 0 18px;
+          color: #4A2530;
+        }}
+        .wheel-wrap {{
+          position: relative;
+          width: 320px;
+          height: 320px;
+          margin: 12px auto;
+        }}
+        .pointer {{
+          position: absolute;
+          top: -12px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 0;
+          height: 0;
+          border-left: 16px solid transparent;
+          border-right: 16px solid transparent;
+          border-top: 28px solid #BE123C;
+          z-index: 10;
+          filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
+        }}
+        canvas {{
+          width: 320px;
+          height: 320px;
+          border-radius: 50%;
+          border: 6px solid #fff;
+          box-shadow: 0 10px 26px rgba(107, 29, 59, 0.22);
+        }}
+        .spin-btn {{
+          background: linear-gradient(90deg, #F97316, #DB2777);
+          color: #fff;
+          border: none;
+          padding: 12px 32px;
+          font-size: 16px;
+          font-weight: 800;
+          border-radius: 999px;
+          cursor: pointer;
+          box-shadow: 0 6px 16px rgba(219, 39, 119, 0.35);
+          transition: transform 0.15s ease;
+        }}
+        .spin-btn:hover {{ transform: scale(1.04); }}
+        .spin-btn:disabled {{ opacity: 0.6; cursor: not-allowed; }}
+        .result-box {{
+          margin-top: 14px;
+          padding: 12px 20px;
+          border-radius: 16px;
+          background: #FFF3F7;
+          border: 2px solid #F6BBD0;
+          text-align: center;
+          min-height: 44px;
+          max-width: 360px;
+          font-weight: 700;
+          font-size: 15px;
+          color: #9D174D;
+        }}
+      </style>
+    </head>
+    <body>
+      <div class="wheel-wrap">
+        <div class="pointer"></div>
+        <canvas id="wheel" width="360" height="360"></canvas>
+      </div>
+      <button class="spin-btn" id="spinBtn" onclick="spinWheel()">🎯 QUAY NGAY</button>
+      <div class="result-box" id="resultBox">Nhấn <b>QUAY NGAY</b> để rinh quà từ 2 Anh Zai!</div>
+
+      <script>
+        const prizes = {prizes_js};
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const numSlices = prizes.length;
+        const arc = (2 * Math.PI) / numSlices;
+        let currentAngle = 0;
+        let spinning = false;
+
+        function drawWheel() {{
+          const cx = canvas.width / 2;
+          const cy = canvas.height / 2;
+          const radius = cx - 4;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          for (let i = 0; i < numSlices; i++) {{
+            const angle = currentAngle + i * arc;
+            ctx.beginPath();
+            ctx.fillStyle = prizes[i].color;
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, radius, angle, angle + arc);
+            ctx.closePath();
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angle + arc / 2);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 16px system-ui, sans-serif';
+            ctx.shadowColor = 'rgba(0,0,0,0.35)';
+            ctx.shadowBlur = 3;
+            ctx.fillText(prizes[i].label, radius - 18, 6);
+            ctx.restore();
+          }}
+
+          // Tâm vòng quay
+          ctx.beginPath();
+          ctx.arc(cx, cy, 26, 0, 2 * Math.PI);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#DB2777';
+          ctx.stroke();
+
+          ctx.fillStyle = '#6B1D3B';
+          ctx.font = 'bold 13px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('2AZ', cx, cy + 5);
+        }}
+
+        function spinWheel() {{
+          if (spinning) return;
+          spinning = true;
+          document.getElementById('spinBtn').disabled = true;
+          document.getElementById('resultBox').innerHTML = '🎡 Đang quay... hồi hộp quá!';
+
+          const spinDuration = 3800;
+          const startAngle = currentAngle;
+          const extraTurns = (5 + Math.random() * 4) * 2 * Math.PI;
+          const startTime = performance.now();
+
+          function animate(now) {{
+            const elapsed = now - startTime;
+            const progress = Math.min(elapsed / spinDuration, 1);
+            const easeOut = 1 - Math.pow(1 - progress, 3);
+            currentAngle = startAngle + extraTurns * easeOut;
+            drawWheel();
+
+            if (progress < 1) {{
+              requestAnimationFrame(animate);
+            }} else {{
+              spinning = false;
+              document.getElementById('spinBtn').disabled = false;
+              const normalized = (currentAngle % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+              // Kim chỉ ở góc trên (-pi/2)
+              const pointerAngle = (1.5 * Math.PI - normalized + 2 * Math.PI) % (2 * Math.PI);
+              const winningIndex = Math.floor(pointerAngle / arc) % numSlices;
+              const prize = prizes[winningIndex];
+              document.getElementById('resultBox').innerHTML =
+                `🎉 Chúc mừng! Bạn trúng: <b>${{prize.label}}</b><br><span style="font-size:13px;color:#4A2530;">${{prize.desc}}</span>`;
+            }}
+          }}
+          requestAnimationFrame(animate);
+        }}
+
+        drawWheel();
+      </script>
+    </body>
+    </html>
+    """
+    components.html(wheel_html, height=455)
+
+
+@st.dialog("🎡 Vòng Quay Phần Thưởng 2 Anh Zai", width="medium")
+def show_wheel_dialog():
+    st.caption("Quay mỗi ngày để nhận mã giảm giá, topping miễn phí hoặc kem dâu tặng kèm!")
+    render_lucky_wheel()
+    st.divider()
+    st.markdown("**Áp nhanh mã giảm giá từ vòng quay:**")
+    q_cols = st.columns(4)
+    for idx, (label, code) in enumerate([("Giảm 10%", "QUAY10"), ("Giảm 15%", "2ANHZAI"), ("Giảm 20%", "QUAY20"), ("Giảm 50%", "QUAY50")]):
+        if q_cols[idx].button(f"{label}\n({code})", key=f"apply_wheel_{code}", use_container_width=True):
+            st.session_state.promo_code = code
+            st.toast(f"Đã áp mã {code} vào giỏ hàng!")
+            st.rerun()
 
 
 # =========================================================
@@ -546,7 +786,7 @@ st.markdown("""
 .hero-subtitle span {display:inline-block;padding-left:100%;animation:hero-marquee 18s linear infinite;}
 .hero-subtitle:hover span {animation-play-state:paused;}
 @keyframes hero-marquee {0% {transform:translateX(0);} 100% {transform:translateX(-100%);}}
-.payment-qr {display:block;width:min(100%,280px);height:auto;margin:12px auto;border-radius:12px;}
+.payment-qr {display:block;width:min(100%,260px);height:auto;margin:10px auto;border-radius:12px;border:2px solid #F3B5CD;padding:4px;background:#fff;}
 .qr-payment {text-align:center;background:#FFF8FC;border:1.5px solid #F3B5CD;}
 .qr-payment h4 {color:#9D174D;margin:2px 0 8px;}
 .qr-payment p {margin:4px 0;}
@@ -597,9 +837,12 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 cart_count = sum(item["qty"] for item in st.session_state.cart)
-c_search, c_cart, c_ai, c_owner = st.columns([2.6, 1.1, 1.0, 1.2], vertical_alignment="center")
+c_search, c_wheel, c_cart, c_ai, c_owner = st.columns([2.2, 1.0, 1.05, 0.95, 1.15], vertical_alignment="center")
 with c_search:
     search_q = st.text_input("Tìm kem", placeholder="Tìm vị kem... (Dâu, Matcha, Sầu riêng)", label_visibility="collapsed")
+with c_wheel:
+    if st.button("🎡 Vòng quay", use_container_width=True, type="secondary"):
+        show_wheel_dialog()
 with c_cart:
     cart_pop = st.popover(f"🛒 Giỏ hàng ({cart_count})", use_container_width=True)
 with c_ai:
@@ -613,7 +856,7 @@ with c_owner:
 
 
 # =========================================================
-# GIỎ HÀNG KHÁCH (ĐẶT MÓN & LƯU SUPABASE)
+# GIỎ HÀNG KHÁCH (ĐẶT MÓN, HIỆN QR ĐÚNG SỐ TIỀN & LƯU SUPABASE)
 # =========================================================
 with cart_pop:
     st.markdown("#### Giỏ hàng & Đặt món")
@@ -623,12 +866,10 @@ with cart_pop:
     receiver_phone = st.text_input("Số điện thoại *", placeholder="09xxxxxxxx") if dining_mode == "Mang đi ship" else ""
     payment_method = st.radio(
         "Phương thức thanh toán",
-        ["Chuyển khoản QR", "Tiền mặt"],
+        ["Thanh toán bằng thẻ / QR", "Tiền mặt"],
         horizontal=True,
         key="payment_method_choice",
     )
-    if payment_method == "Chuyển khoản QR" and not (get_secret("BANK_ID") and get_secret("BANK_ACCOUNT")):
-        st.caption("ℹ️ Quán cần cấu hình BANK_ID và BANK_ACCOUNT trong Secrets để hiển thị QR.")
 
     subtotal = 0
     for idx, item in enumerate(list(st.session_state.cart)):
@@ -648,7 +889,7 @@ with cart_pop:
             st.session_state.cart[idx]["qty"] += 1
             st.rerun()
 
-    promo_input = st.text_input("Mã giảm giá", value=st.session_state.promo_code, placeholder="2ANHZAI / KEM29K").strip().upper()
+    promo_input = st.text_input("Mã giảm giá", value=st.session_state.promo_code, placeholder="2ANHZAI / KEM29K / QUAY10").strip().upper()
     if st.button("Áp mã", use_container_width=True):
         st.session_state.promo_code = promo_input if promo_input in PROMO_CODES else ""
         st.rerun()
@@ -656,14 +897,31 @@ with cart_pop:
     rate = PROMO_CODES.get(st.session_state.promo_code, 0)
     discount = int(round(subtotal * rate))
     total = subtotal - discount
-    st.write(f"Tổng: **{format_vnd(total)}**")
+    st.write(f"Tổng thanh toán: **{format_vnd(total)}**")
+
+    # Khi khách chọn "Thanh toán bằng thẻ / QR" và giỏ hàng có món -> hiện ngay mã QR đúng số tiền
+    if payment_method == "Thanh toán bằng thẻ / QR" and total > 0:
+        preview_qr_url = build_vietqr_url(total, "TAM-TINH-2ANHZAI")
+        st.markdown(
+            f"""
+            <div class="qr-payment" style="padding:10px;border-radius:14px;margin:8px 0;">
+              <h4 style="font-size:14px;margin:0 0 6px;">📲 Quét mã QR thanh toán ({format_vnd(total)})</h4>
+              <img class="payment-qr" src="{html.escape(preview_qr_url, quote=True)}" style="width:190px;margin:6px auto;">
+              <div style="font-size:12px;color:#6B1D3B;">Số tiền trên mã QR: <b>{format_vnd(total)}</b></div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if is_demo_qr():
+            st.caption("ℹ️ Đang hiển thị QR xem trước đúng số tiền. Thêm BANK_ID & BANK_ACCOUNT vào Secrets để dùng QR ngân hàng thật.")
 
     if st.button("Xác nhận đặt hàng", type="primary", use_container_width=True, disabled=not st.session_state.cart):
         if dining_mode == "Mang đi ship" and (not ship_address.strip() or not receiver_phone.strip()):
             st.warning("Vui lòng nhập địa chỉ và số điện thoại.")
         else:
+            order_code = gen_order_code()
             new_order = {
-                "code": gen_order_code(),
+                "code": order_code,
                 "customer": customer_name.strip() or "Khách lẻ",
                 "mode": dining_mode,
                 "address": ship_address.strip() if dining_mode == "Mang đi ship" else "Tại quán",
@@ -674,12 +932,9 @@ with cart_pop:
                 "discount": discount,
                 "total": total,
                 "payment_method": payment_method,
-                "payment_qr": build_vietqr_url(total, gen_order_code()) if payment_method == "Chuyển khoản QR" else "",
+                "payment_qr": build_vietqr_url(total, order_code) if payment_method == "Thanh toán bằng thẻ / QR" else "",
                 "time": datetime.now().strftime("%d/%m/%Y %H:%M"),
             }
-            # Nội dung trên QR phải trùng mã đơn để quán đối soát.
-            if new_order["payment_qr"]:
-                new_order["payment_qr"] = build_vietqr_url(total, new_order["code"])
             ok, msg = save_order_to_supabase(new_order)
             st.session_state.latest_receipt = new_order
             st.session_state.cart = []
@@ -799,7 +1054,7 @@ if st.session_state.latest_receipt:
         st.session_state.latest_receipt = None
         st.rerun()
 
-st.markdown('<div class="promo-strip">🍦 ĐỒNG GIÁ 29K · 14:00–17:00 · Mã <b>2ANHZAI</b> giảm 15% · Nhấn vào hình sản phẩm để xem mô tả, chọn topping & đá</div>', unsafe_allow_html=True)
+st.markdown('<div class="promo-strip">🍦 ĐỒNG GIÁ 29K · 14:00–17:00 · Mã <b>2ANHZAI</b> giảm 15% · Nhấn <b>🎡 Vòng quay</b> để rinh quà miễn phí!</div>', unsafe_allow_html=True)
 
 cat_cols = st.columns(len(CATEGORIES))
 for i, cat in enumerate(CATEGORIES):
